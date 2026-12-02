@@ -169,4 +169,5 @@ data we're missing, and they're how the device recommendations here will get mor
 - [liblinkernsbypass](https://github.com/bylaws/liblinkernsbypass) — Android linker namespace access
 - [Harmony](https://github.com/pardeike/Harmony) — required by mods
 - [Wishing-Qi](https://github.com/Wishing-Qi/RimDroid) — one-finger building placement on RimWorld 1.7 and two-finger map panning
+- [apomelov](https://github.com/apomelov) — installing several mod / DLC zips at once, "Install missing" for mod dependencies, and Workshop downloads that skip mods already up to date
 - [Zomdroid](https://github.com/udarmolota/zomdroid) (MIT) — architecture reference and inspiration; the gamepad remapper, the on-screen controls layout model and the controls editor are ported from it

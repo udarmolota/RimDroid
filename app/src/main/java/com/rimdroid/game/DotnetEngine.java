@@ -326,7 +326,7 @@ public final class DotnetEngine {
         if (is.isUiScaleDefaulted() || renderW <= 0 || renderH <= 0) return;
         float fit = Math.min(renderW / 1280f, renderH / 768f), scale = 1f;
         for (float step : UI_SCALES) if (step <= fit + 1e-3f) scale = step;
-        File prefs = new File(new File(gi.getUserDataDir(), "Config"), "Prefs.xml");
+        File prefs = new File(new File(gi.getConfigDataDir(), "Config"), "Prefs.xml");
         try {
             if (scale > 1f) {
                 String value = scale == Math.rint(scale) ? String.valueOf((int) scale) : String.valueOf(scale);

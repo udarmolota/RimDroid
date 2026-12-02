@@ -21,16 +21,33 @@ import java.util.List;
  */
 public class InstanceSettings {
 
+    /** The settings read here: the real ones, or empty ones during a safe start (game.SafeStart). */
     private final SharedPreferences p;
+    /** Always the real ones: the controls layout and touch feel stay the player's in a safe start. */
+    private final SharedPreferences real;
+    /** A safe start is on (game.SafeStart): the settings are a new instance's. */
+    private final boolean safe;
     private final String pfx;
     private final LauncherPreferences global;
 
     private final String instanceName;
 
+    /** A safe start of this instance is on: its settings read as a new instance's (game.SafeStart). */
+    public static boolean isSafeStart(String instanceName) {
+        try {
+            return instanceName != null && com.rimdroid.game.SafeStart.isRunning(
+                    AppStorage.requireSingleton().getInstanceDir(instanceName));
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     public InstanceSettings(String instanceName) {
         this.instanceName = instanceName;
         global = LauncherPreferences.requireSingleton();
-        p = global.getSharedPrefs();
+        real = global.getSharedPrefs();
+        safe = isSafeStart(instanceName);
+        p = safe ? new MemoryPrefs() : real;
         pfx = "inst:" + instanceName + ":";
     }
 
@@ -86,11 +103,11 @@ public class InstanceSettings {
     // 2026-07-23): with it on, a stray drag on the bare map moves the camera when the user meant to
     // tap; opt-in for those who want it. ---
     public boolean isDragPan() {
-        return p.getBoolean(pfx + "drag_pan", false);
+        return real.getBoolean(pfx + "drag_pan", false);
     }
 
     public void setDragPan(boolean v) {
-        p.edit().putBoolean(pfx + "drag_pan", v).apply();
+        real.edit().putBoolean(pfx + "drag_pan", v).apply();
     }
 
     // --- Mirrored (180°-rotated) landscape. Still a FIXED orientation, just the opposite one:
@@ -99,11 +116,11 @@ public class InstanceSettings {
     // re-exposes the flip-induced resolution drift (each flip fires surfaceChanged and could leave
     // the game stuck in a stretched menu), which is why GameActivity pins a single landscape. ---
     public boolean isReverseLandscape() {
-        return p.getBoolean(pfx + "reverse_landscape", false);
+        return real.getBoolean(pfx + "reverse_landscape", false);
     }
 
     public void setReverseLandscape(boolean v) {
-        p.edit().putBoolean(pfx + "reverse_landscape", v).apply();
+        real.edit().putBoolean(pfx + "reverse_landscape", v).apply();
     }
 
     // --- A fixed monitor resolution instead of filling the screen, letterboxed with black margins.
@@ -199,11 +216,11 @@ public class InstanceSettings {
 
     // --- Haptic feedback: light vibration tick on on-screen button presses. Default OFF. ---
     public boolean isHapticFeedback() {
-        return p.getBoolean(pfx + "haptic", global.isHapticFeedback());
+        return real.getBoolean(pfx + "haptic", global.isHapticFeedback());
     }
 
     public void setHapticFeedback(boolean v) {
-        p.edit().putBoolean(pfx + "haptic", v).apply();
+        real.edit().putBoolean(pfx + "haptic", v).apply();
     }
 
     // --- Compatibility mode: box64 dynarec tuning that dodges the deep "won't launch past the loading
@@ -236,6 +253,9 @@ public class InstanceSettings {
      * instance stayed on box64 that the native engine exists (engine notice).
      */
     public int getEngine() {
+        // A safe start runs on a new instance's engine, not the one a played instance keeps for its
+        // player (the 1.6 one ran on box64 + native Mono there, 2026-12-02).
+        if (safe) return com.rimdroid.game.NativeEngine.isAvailable() && isRimWorld16() ? ENGINE_NATIVE : ENGINE_BOX64_MONO;
         if (p.contains(pfx + "engine")) return p.getInt(pfx + "engine", ENGINE_BOX64_MONO);
         int engine;
         if (p.getBoolean(pfx + "native_engine", false)) engine = ENGINE_NATIVE;
@@ -347,15 +367,15 @@ public class InstanceSettings {
 
     // --- On-screen controls layout (per-instance JSON) ---
     public String getControlsJson() {
-        return p.getString(pfx + "controls", global.getControlsJson());
+        return real.getString(pfx + "controls", global.getControlsJson());
     }
 
     public void setControlsJson(String json) {
-        p.edit().putString(pfx + "controls", json).apply();
+        real.edit().putString(pfx + "controls", json).apply();
     }
 
     public void clearControlsJson() {
-        p.edit().remove(pfx + "controls").apply();
+        real.edit().remove(pfx + "controls").apply();
     }
 
     /**

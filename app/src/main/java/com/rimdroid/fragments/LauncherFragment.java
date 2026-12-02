@@ -194,6 +194,7 @@ public class LauncherFragment extends Fragment {
         // was restarted (no onResume = no refresh on return from other screens).
         registerInstallerReceiver();
         refreshInstances();
+        settleSafeStarts();
         // A home-screen shortcut: start its instance as a tap on Play would.
         if (getActivity() instanceof LauncherActivity) {
             String name = ((LauncherActivity) getActivity()).takeLaunchRequest();
@@ -290,10 +291,41 @@ public class LauncherFragment extends Fragment {
             if (id == R.id.action_instance_storage)  { openInstanceStorage(gi); return true; }
             if (id == R.id.action_instance_update)   { openUpdate(gi); return true; }
             if (id == R.id.action_instance_shortcut) { InstanceShortcuts.pin(requireContext(), gi); return true; }
+            if (id == R.id.action_instance_safe_start) { confirmSafeStart(gi); return true; }
             if (id == R.id.action_instance_delete)   { confirmDeleteInstance(gi); return true; }
             return false;
         });
         pm.show();
+    }
+
+    // ---- Safe start (game.SafeStart) -----------------------------------------
+
+    /** Explains the safe start, then launches it: no mods, default settings, nothing of the player's touched. */
+    private void confirmSafeStart(GameInstance gi) {
+        if (InstanceShortcuts.bringRunningGameToFront(requireContext())) return;   // one game at a time
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_RimDroid_ButtonDialog)
+                .setTitle(getString(R.string.safe_start_title, gi.getName()))
+                .setMessage(R.string.safe_start_message)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.safe_start_go, (d, w) -> {
+                    com.rimdroid.game.SafeStart.begin(new File(gi.getGamePath()));
+                    startGame(gi);
+                })
+                .show();
+    }
+
+    /** A safe start that ended since the launcher last looked: say how it went, once. */
+    private void settleSafeStarts() {
+        for (GameInstance gi : instances) {
+            String outcome = com.rimdroid.game.SafeStart.settle(requireContext(), new File(gi.getGamePath()));
+            if (outcome == null) continue;
+            boolean passed = com.rimdroid.game.SafeStart.PASSED.equals(outcome);
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_RimDroid_ButtonDialog)
+                    .setTitle(passed ? R.string.safe_start_passed_title : R.string.safe_start_failed_title)
+                    .setMessage(passed ? R.string.safe_start_passed : R.string.safe_start_failed)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+        }
     }
 
     private void openUpdate(GameInstance gi) {
@@ -418,6 +450,8 @@ public class LauncherFragment extends Fragment {
 
     private void launchInstance(GameInstance gi) {
         if (gi == null) return;
+        // A safe start that died unnoticed must not carry its defaults into this normal launch.
+        com.rimdroid.game.SafeStart.settle(requireContext(), new File(gi.getGamePath()));
         // Block launching a game copy that's missing base content (Data/Core etc.) — it would just
         // reach RimWorld's ModLister and crash to a black screen, looking like an app bug. Tell the
         // user it's their files. isInstalled() stays lenient so the instance still shows in the list.

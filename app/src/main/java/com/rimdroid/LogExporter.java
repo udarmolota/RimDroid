@@ -79,6 +79,15 @@ public final class LogExporter {
 
         try (ZipOutputStream zos = new ZipOutputStream(new BufferedOutputStream(rawOut))) {
             byte[] buf = new byte[65536];
+            // report.txt first: the one-page summary with the diagnosis (ReportSummary).
+            if (ctx != null) {
+                byte[] report = ReportSummary.build(ctx, gi).getBytes(StandardCharsets.UTF_8);
+                zos.putNextEntry(new ZipEntry("report.txt"));
+                zos.write(report);
+                zos.closeEntry();
+                r.bytes += report.length;
+                r.items.add("report.txt");
+            }
             for (File f : candidates) {
                 if (f == null || !f.isFile()) continue;
                 zos.putNextEntry(new ZipEntry(f.getName()));

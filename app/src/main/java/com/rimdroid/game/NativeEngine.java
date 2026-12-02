@@ -123,7 +123,8 @@ public final class NativeEngine {
         // The built-in mod is always active here: it carries Harmony for the bridge's own patches
         // (list scrolling, DDS textures). Its controller UI still follows the gamepad, as on box64.
         com.rimdroid.BuiltinControllerUiMod.install(context, gameDir);
-        com.rimdroid.BuiltinControllerUiMod.setActive(gameDir, true);
+        if (SafeStart.isRunning(gameDir)) SafeStart.writeModsConfig(gameDir, true);   // the bridge's mod only
+        else com.rimdroid.BuiltinControllerUiMod.setActive(gameDir, true);
         boolean gamepad = com.rimdroid.input.GamepadHandler.hasConnectedGamepad();
         env.add("RIMDROID_CONTROLLER_UI=" + (gamepad ? "1" : "0"));
         // Texture cache (built by the launcher before this call): the bridge keys entries by the
@@ -157,9 +158,10 @@ public final class NativeEngine {
         // The game's own texture compression: on. Unity's Android player compresses to the GPU's
         // mobile format itself (0.35 GB less graphics memory on the S25, 2026-10-11); the BC shader
         // trouble that keeps it off under box64 does not exist here.
-        PrefsXml.pinTextureCompression(new File(userData, "Config"), true);
+        File configDir = new File(instance.getConfigDataDir(), "Config");   // a safe start's own, if one is on
+        PrefsXml.pinTextureCompression(configDir, true);
         // Fallback while the managed scroll bridge has not reported ready (or if it fails to start).
-        PrefsXml.pinZoomKeys(new File(userData, "Config"));
+        PrefsXml.pinZoomKeys(configDir);
         addUserEnvironment(is, env);
         Log.i(TAG, "native engine environment: " + launchSummary(env));
 
@@ -197,6 +199,8 @@ public final class NativeEngine {
         // RIMDROID_UNITY_ARGS=-force-gfx-direct,-other (commas for spaces).
         StringBuilder unityArgs = new StringBuilder("-force-vulkan");
         if (noSecondary) unityArgs.append(" -vulkan-disable-secondary-commandbuffers");
+        String safe = SafeStart.gameArgument(gameDir);
+        if (safe != null) unityArgs.append(' ').append(safe);                 // a safe start's own data folder
         for (String e : env) {
             if (e.startsWith("RIMDROID_UNITY_ARGS=")) {
                 String args = e.substring("RIMDROID_UNITY_ARGS=".length()).replace(',', ' ').trim();

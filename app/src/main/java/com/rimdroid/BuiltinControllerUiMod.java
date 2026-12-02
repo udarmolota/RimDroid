@@ -32,7 +32,7 @@ public final class BuiltinControllerUiMod {
     private static final String TAG = "RimDroid/ControllerUI";
     private static final String ASSET_ROOT = "builtinmods/RimDroidControllerUI";
     private static final String MOD_DIR = "RimDroidControllerUI";
-    private static final String PACKAGE_ID = "rimdroid.controllerui";
+    public static final String PACKAGE_ID = "rimdroid.controllerui";
 
     /** Idempotent and safe to call from install, startup reconcile, and immediately before launch. */
     public static synchronized void install(Context context, File instanceDir) {
@@ -62,6 +62,8 @@ public final class BuiltinControllerUiMod {
      *  not carry an unnecessary RimDroid mod entry in their active mod list. */
     public static synchronized void setActive(File instanceDir, boolean enabled) {
         if (instanceDir == null || !instanceDir.isDirectory()) return;
+        // A safe start touches none of the player's files, their mod list included (game.SafeStart).
+        if (com.rimdroid.game.SafeStart.isRunning(instanceDir)) return;
         try {
             if (enabled) {
                 File modDir = new File(instanceDir, "Mods/" + MOD_DIR);

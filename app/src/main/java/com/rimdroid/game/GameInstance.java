@@ -34,6 +34,16 @@ public class GameInstance {
     }
 
     /**
+     * Where the game keeps Config/ (Prefs.xml, ModsConfig.xml) and Saves/ for the coming launch: the
+     * user data folder, or the empty one of a safe start (SafeStart, -savedatafolder). What the
+     * launcher writes into the game's config before a launch goes here.
+     */
+    public File getConfigDataDir() {
+        File game = new File(getGamePath());
+        return SafeStart.isRunning(game) ? SafeStart.dataDir(game) : getUserDataDir();
+    }
+
+    /**
      * x86_64 library search path for box64 (BOX64_LD_LIBRARY_PATH).
      * Contains ONLY x86_64 libraries — game libs and Linux system libs.
      * ARM64 renderer libs do NOT belong here.
@@ -96,6 +106,11 @@ public class GameInstance {
     /** Args passed to RimWorldLinux binary */
     public String[] getArgs() {
         String[] args = getBaseArgs();
+        String safe = SafeStart.gameArgument(new File(getGamePath()));   // a safe start's own data folder
+        if (safe != null) {
+            args = java.util.Arrays.copyOf(args, args.length + 1);
+            args[args.length - 1] = safe;
+        }
         // Native ARM64 Mono (RIMDROID_NATIVE_MONO_PATH, set by the per-instance switch, see NativeMono):
         // Burst direct calls hand managed code raw pointers into the
         // x86_64 lib_burst_generated.so, which ARM64 JIT code cannot execute. Unity then falls back

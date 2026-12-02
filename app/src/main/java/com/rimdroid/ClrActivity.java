@@ -348,7 +348,9 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
             DotnetEngine.defaultUiScale(gi, gi.settings(), renderW, renderH);
             // The 1.6 built-in mod is no use on 1.7 (see BuiltinControllerUiMod.install): off if on.
             com.rimdroid.BuiltinControllerUiMod.setActive(new File(gamePath), false);
-            int code = runClr(coreclr, assembly, logFile.getAbsolutePath(), keys, values, new String[0]);
+            String safe = com.rimdroid.game.SafeStart.gameArgument(new File(gamePath));   // a safe start's own data folder
+            int code = runClr(coreclr, assembly, logFile.getAbsolutePath(), keys, values,
+                    safe != null ? new String[] { safe } : new String[0]);
             Log.i(TAG, "runClr returned " + code);
             append("\n=== finished: " + code + " ===\n");
         } catch (Throwable t) {

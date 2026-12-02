@@ -7,6 +7,9 @@
         android:id="@+id/action_instance_update"
         android:title="@string/update_menu" />
     <item
+        android:id="@+id/action_instance_safe_start"
+        android:title="@string/safe_start" />
+    <item
         android:id="@+id/action_instance_shortcut"
         android:title="@string/instance_shortcut" />
     <item

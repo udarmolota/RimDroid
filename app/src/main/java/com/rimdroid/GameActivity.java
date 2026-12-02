@@ -995,9 +995,9 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
             boolean windowed = new java.io.File(gi.getGamePath(), "rd_x11").exists()
                     || "1".equals(android.system.Os.getenv("RIMDROID_WINDOWED"));
             if (windowed)
-                PrefsXml.forceWindowed(new java.io.File(gi.getUserDataDir(), "Config"), width, height);
+                PrefsXml.forceWindowed(new java.io.File(gi.getConfigDataDir(), "Config"), width, height);
             else
-                PrefsXml.forceFullscreen(new java.io.File(gi.getUserDataDir(), "Config"), width, height);
+                PrefsXml.forceFullscreen(new java.io.File(gi.getConfigDataDir(), "Config"), width, height);
         } catch (Throwable t) {
             Log.w(TAG, "pinGamePrefs failed: " + t.getMessage());
         }

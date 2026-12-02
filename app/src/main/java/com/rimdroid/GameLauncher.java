@@ -47,7 +47,7 @@ public class GameLauncher {
      *  Reveals at a glance: is our Harmony present, is it FIRST, how many mods, wrong order. */
     public static String readActiveMods(GameInstance gi) {
         try {
-            java.io.File cfg = new java.io.File(gi.getUserDataDir(), "Config/ModsConfig.xml");
+            java.io.File cfg = new java.io.File(gi.getConfigDataDir(), "Config/ModsConfig.xml");
             if (!cfg.isFile()) return "(ModsConfig.xml not found — run the game once)";
             StringBuilder x = new StringBuilder();
             try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(cfg))) {

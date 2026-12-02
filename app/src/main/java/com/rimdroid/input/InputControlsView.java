@@ -47,11 +47,10 @@ public class InputControlsView extends View {
     private ControlElement dragging;
     private float lastTouchX, lastTouchY;
     private float editDownX, editDownY;
-    private long editDownTime;
     private boolean editMoved;
-    // Hold an element this long (without dragging) to open its settings panel. A light tap
-    // just selects/moves it — so quick drags don't pop the panel.
-    private static final long EDIT_PANEL_TAP_MS = 350;
+    // Editor touches, as in Zomdroid: a tap on an element (any length) opens its settings panel; a
+    // finger that moves past the system touch slop drags it instead. Inside the slop the element
+    // stays put, so a tap never nudges it.
     private EditorListener editorListener;
     // Editor grid snapping: while on, a dragged element's CENTER lands on the nearest grid node, so
     // same-size buttons line up. The step is in dp, so the grid is the same physical size on every
@@ -245,8 +244,12 @@ public class InputControlsView extends View {
         if (b == null) return;
         // Special UI actions are handled here, not sent to the game; act once, on press.
         if (b.kind == Binding.Kind.SPECIAL) {
-            if (pressed && b == Binding.TOGGLE_CONTROLS) toggleControlsHidden();
-            else if (pressed && b == Binding.TOGGLE_KEYBOARD) {
+            if (b == Binding.TOGGLE_CONTROLS) {
+                // A tap hides/shows the controls (on release now); held EDIT_HOLD_MS it starts
+                // moving them right in the game (see startInGameEdit).
+                if (pressed) { toggleHoldFired = false; ui.postDelayed(toggleHold, EDIT_HOLD_MS); }
+                else { ui.removeCallbacks(toggleHold); if (!toggleHoldFired) toggleControlsHidden(); }
+            } else if (pressed && b == Binding.TOGGLE_KEYBOARD) {
                 if (getContext() instanceof GameActivity) ((GameActivity) getContext()).toggleSoftKeyboard();
                 else InputSink.toggleKeyboard();   // the native engine's overlay
             }
@@ -285,12 +288,17 @@ public class InputControlsView extends View {
             for (ControlElement el : elements) el.clearStalePointer();
         }
         boolean consumed = false;
-        // Broadcast; on DOWN the first element to claim the pointer wins.
-        for (ControlElement el : elements) {
-            // While hidden, only the toggle button reacts — everything else is non-interactive
-            // so taps pass through to the game (pan/zoom) instead of hitting invisible buttons.
-            if (controlsHidden && !isControlsToggle(el)) continue;
-            if (el.handleTouch(e)) { consumed = true; if (down) break; }
+        // Broadcast; on DOWN the first element to claim the pointer wins. A full-screen touchpad
+        // claims everywhere, so on a DOWN it is offered the touch only after every other control.
+        for (int pass = 0; pass < 2 && !(down && consumed); pass++) {
+            for (ControlElement el : elements) {
+                boolean wide = el instanceof TouchpadElement && ((TouchpadElement) el).catchesWholeScreen();
+                if (down ? (wide != (pass == 1)) : pass == 1) continue;
+                // While hidden, only the toggle button reacts — everything else is non-interactive
+                // so taps pass through to the game (pan/zoom) instead of hitting invisible buttons.
+                if (controlsHidden && !isControlsToggle(el)) continue;
+                if (el.handleTouch(e)) { consumed = true; if (down) break; }
+            }
         }
         return consumed; // false -> Activity gets it (pinch-zoom / direct tap)
     }
@@ -308,6 +316,19 @@ public class InputControlsView extends View {
             el.draw(c);
         }
         if (!editMode && curX >= 0 && cursorVisible) drawCursor(c);
+        if (inGameEdit) drawEditBanner(c);
+    }
+
+    private void drawEditBanner(Canvas c) {
+        String text = getContext().getString(com.rimdroid.R.string.controls_ingame_edit_hint);
+        bannerPaint.setTextSize(14 * density);
+        bannerPaint.setTextAlign(android.graphics.Paint.Align.CENTER);
+        float w = bannerPaint.measureText(text) + 24 * density, h = 30 * density;
+        float cx = getWidth() / 2f, top = 10 * density;
+        bannerPaint.setColor(0xCC000000);
+        c.drawRoundRect(cx - w / 2, top, cx + w / 2, top + h, 12 * density, 12 * density, bannerPaint);
+        bannerPaint.setColor(0xFFFFD040);
+        c.drawText(text, cx, top + h / 2 + 5 * density, bannerPaint);
     }
 
     private void drawGrid(Canvas c) {
@@ -337,6 +358,47 @@ public class InputControlsView extends View {
     public void applyAlphaToAll(int alpha) {
         for (ControlElement el : elements) el.setAlpha(alpha);
         invalidate();
+    }
+
+    // ---- in-game editing (from XDroid360's pad): hold V to move the controls over the game ----
+    //
+    // In the game, holding the hide/show button (TOGGLE_CONTROLS, "V") for EDIT_HOLD_MS switches the
+    // controls into edit mode right there: every element gets an outline, a finger drags it, and the
+    // game gets no touches meanwhile. Holding V again (or leaving the game) ends it and saves the
+    // layout. Only moving here; size, opacity and actions stay in the launcher's editor.
+    private static final long EDIT_HOLD_MS = 600;
+    private boolean inGameEdit, toggleHoldFired;
+    private final Runnable toggleHold = () -> { toggleHoldFired = true; startInGameEdit(); };
+    private final Runnable inGameEditHold = this::endInGameEdit;
+    private final android.graphics.Paint bannerPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+
+    public boolean isInGameEdit() { return inGameEdit; }
+
+    private void startInGameEdit() {
+        if (editMode) return;
+        if (controlsHidden) { controlsHidden = false; }
+        setEditMode(true, null);   // no listener: a tap opens no panel here
+        inGameEdit = true;
+        for (ControlElement el : elements) el.setHighlighted(true);
+        maybeHaptic();
+        invalidate();
+    }
+
+    /** Ends in-game editing and saves the layout; nothing if not editing. */
+    public void endInGameEdit() {
+        if (!inGameEdit) return;
+        ui.removeCallbacks(inGameEditHold);
+        inGameEdit = false;
+        for (ControlElement el : elements) el.setHighlighted(false);
+        setEditMode(false, null);
+        saveToPrefs();
+        maybeHaptic();
+        invalidate();
+    }
+
+    @Override protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        if (visibility != VISIBLE) endInGameEdit();   // leaving the game keeps what was moved
     }
 
     public void setEditMode(boolean edit, EditorListener listener) {
@@ -374,9 +436,14 @@ public class InputControlsView extends View {
                 float x = e.getX(), y = e.getY();
                 lastTouchX = x; lastTouchY = y;
                 editDownX = x; editDownY = y;
-                editDownTime = System.currentTimeMillis();
                 editMoved = false;
                 ControlElement hit = pickAt(x, y);
+                if (inGameEdit) {
+                    // V is not moved here: held again, it ends the editing.
+                    if (hit != null && isControlsToggle(hit)) { dragging = null; ui.postDelayed(inGameEditHold, EDIT_HOLD_MS); }
+                    else dragging = hit;
+                    break;
+                }
                 if (hit != null) {
                     selectQuiet(hit);   // highlight for dragging — do NOT open the panel yet
                     dragging = hit;
@@ -387,9 +454,15 @@ public class InputControlsView extends View {
                 break;
             }
             case MotionEvent.ACTION_MOVE: {
+                if (inGameEdit && dragging == null && Math.hypot(e.getX() - editDownX, e.getY() - editDownY)
+                        > android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop())
+                    ui.removeCallbacks(inGameEditHold);   // the finger slid off V: not a hold
                 if (dragging != null) {
-                    if (Math.abs(e.getX() - editDownX) + Math.abs(e.getY() - editDownY) > 10 * density)
-                        editMoved = true;
+                    if (!editMoved) {
+                        float slop = android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop();
+                        if (Math.hypot(e.getX() - editDownX, e.getY() - editDownY) <= slop) break;
+                        editMoved = true;   // from here it drags, the whole way from the touch-down
+                    }
                     dragging.moveCenterPx(e.getX() - lastTouchX, e.getY() - lastTouchY);
                     lastTouchX = e.getX(); lastTouchY = e.getY();
                     invalidate();
@@ -397,17 +470,16 @@ public class InputControlsView extends View {
                 break;
             }
             case MotionEvent.ACTION_UP:
-                // Open the settings panel only on a deliberate, slightly longer tap that didn't
-                // drag — so a light touch just moves the element instead of popping the panel.
-                if (dragging != null && !editMoved && selected != null
-                        && System.currentTimeMillis() - editDownTime >= EDIT_PANEL_TAP_MS
-                        && editorListener != null) {
+                ui.removeCallbacks(inGameEditHold);
+                // A tap that didn't drag opens the settings panel.
+                if (dragging != null && !editMoved && selected != null && editorListener != null) {
                     editorListener.onElementSelected(selected);
                 }
                 snapDraggedToGrid();
                 dragging = null;
                 break;
             case MotionEvent.ACTION_CANCEL:
+                ui.removeCallbacks(inGameEditHold);
                 snapDraggedToGrid();
                 dragging = null;
                 break;
@@ -415,7 +487,7 @@ public class InputControlsView extends View {
     }
 
     /** Select + highlight an element WITHOUT opening the editor panel (used on touch-down so
-     *  dragging doesn't pop the panel; the panel opens on a deliberate hold, see handleEditTouch). */
+     *  dragging doesn't pop the panel; the panel opens on a tap that didn't drag, see handleEditTouch). */
     private void selectQuiet(ControlElement el) {
         if (selected != null) selected.setHighlighted(false);
         selected = el;
@@ -462,6 +534,8 @@ public class InputControlsView extends View {
             case "BUTTON":      return new ButtonElement(this, d);
             case "MOUSE_STICK": return new MouseStickElement(this, d);
             case "WASD_STICK":  return new WasdStickElement(this, d);
+            case "TOUCHPAD":    return new TouchpadElement(this, d);
+            case "SCROLL_BAR":  return new ScrollBarElement(this, d);
             default: Log.w(TAG, "unknown element type: " + d.type); return null;
         }
     }

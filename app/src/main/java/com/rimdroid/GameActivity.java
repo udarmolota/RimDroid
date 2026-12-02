@@ -101,6 +101,7 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
             case 55: return com.rimdroid.xserver.XKeycode.KEY_PERIOD;
             case 225: return com.rimdroid.xserver.XKeycode.KEY_SHIFT_L;
             case 224: return com.rimdroid.xserver.XKeycode.KEY_CTRL_L;
+            case 226: return com.rimdroid.xserver.XKeycode.KEY_ALT_L;
             case 30: return com.rimdroid.xserver.XKeycode.KEY_1;
             case 31: return com.rimdroid.xserver.XKeycode.KEY_2;
             case 32: return com.rimdroid.xserver.XKeycode.KEY_3;
@@ -132,6 +133,39 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
             case 74: return com.rimdroid.xserver.XKeycode.KEY_HOME;
             case 77: return com.rimdroid.xserver.XKeycode.KEY_END;
             case 76: return com.rimdroid.xserver.XKeycode.KEY_DEL;
+            // punctuation, navigation, Caps Lock, keypad, right modifiers (Binding, 2026-12-01)
+            case 45: return com.rimdroid.xserver.XKeycode.KEY_MINUS;
+            case 46: return com.rimdroid.xserver.XKeycode.KEY_EQUAL;
+            case 47: return com.rimdroid.xserver.XKeycode.KEY_BRACKET_LEFT;
+            case 48: return com.rimdroid.xserver.XKeycode.KEY_BRACKET_RIGHT;
+            case 49: return com.rimdroid.xserver.XKeycode.KEY_BACKSLASH;
+            case 51: return com.rimdroid.xserver.XKeycode.KEY_SEMICOLON;
+            case 52: return com.rimdroid.xserver.XKeycode.KEY_APOSTROPHE;
+            case 53: return com.rimdroid.xserver.XKeycode.KEY_GRAVE;
+            case 56: return com.rimdroid.xserver.XKeycode.KEY_SLASH;
+            case 57: return com.rimdroid.xserver.XKeycode.KEY_CAPS_LOCK;
+            case 73: return com.rimdroid.xserver.XKeycode.KEY_INSERT;
+            case 75: return com.rimdroid.xserver.XKeycode.KEY_PRIOR;
+            case 78: return com.rimdroid.xserver.XKeycode.KEY_NEXT;
+            case 84: return com.rimdroid.xserver.XKeycode.KEY_KP_DIVIDE;
+            case 85: return com.rimdroid.xserver.XKeycode.KEY_KP_MULTIPLY;
+            case 86: return com.rimdroid.xserver.XKeycode.KEY_KP_SUBTRACT;
+            case 87: return com.rimdroid.xserver.XKeycode.KEY_KP_ADD;
+            case 88: return com.rimdroid.xserver.XKeycode.KEY_KP_ENTER;
+            case 89: return com.rimdroid.xserver.XKeycode.KEY_KP_1;
+            case 90: return com.rimdroid.xserver.XKeycode.KEY_KP_2;
+            case 91: return com.rimdroid.xserver.XKeycode.KEY_KP_3;
+            case 92: return com.rimdroid.xserver.XKeycode.KEY_KP_4;
+            case 93: return com.rimdroid.xserver.XKeycode.KEY_KP_5;
+            case 94: return com.rimdroid.xserver.XKeycode.KEY_KP_6;
+            case 95: return com.rimdroid.xserver.XKeycode.KEY_KP_7;
+            case 96: return com.rimdroid.xserver.XKeycode.KEY_KP_8;
+            case 97: return com.rimdroid.xserver.XKeycode.KEY_KP_9;
+            case 98: return com.rimdroid.xserver.XKeycode.KEY_KP_0;
+            case 99: return com.rimdroid.xserver.XKeycode.KEY_KP_DEL;
+            case 228: return com.rimdroid.xserver.XKeycode.KEY_CTRL_R;
+            case 229: return com.rimdroid.xserver.XKeycode.KEY_SHIFT_R;
+            case 230: return com.rimdroid.xserver.XKeycode.KEY_ALT_R;
             default: return null;
         }
     }

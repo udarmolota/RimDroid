@@ -10,7 +10,7 @@ package com.rimdroid.input;
  */
 public class ControlElementDescription {
 
-    public String  type;            // "BUTTON" | "MOUSE_STICK" | "WASD_STICK"
+    public String  type;            // "BUTTON" | "MOUSE_STICK" | "WASD_STICK" | "TOUCHPAD" | "SCROLL_BAR"
     public String  shape;           // BUTTON only: "RECT" | "CIRCLE" | "SQUARE"
     public float   centerXRelative; // 0..1
     public float   centerYRelative; // 0..1
@@ -33,6 +33,12 @@ public class ControlElementDescription {
     public String  icon;
     /** BUTTON: show the icon in its own colours instead of tinting it like the label. */
     public boolean iconNoTint;
+
+    /** TOUCHPAD: no outline drawn, only the faint fill. Absent in older layouts = false. */
+    public boolean noOutline;
+    /** TOUCHPAD: in the game it takes a touch anywhere not on another control, and draws nothing
+     *  (the editor keeps it at its own size so it can be picked). Absent in older layouts = false. */
+    public boolean fullScreen;
 
     public ControlElementDescription() {
         // defaults for Gson / fields missing in older JSON
@@ -59,6 +65,16 @@ public class ControlElementDescription {
     public static ControlElementDescription mouseStick(float xRel, float yRel) {
         ControlElementDescription d = new ControlElementDescription();
         d.type = "MOUSE_STICK";
+        d.centerXRelative = xRel;
+        d.centerYRelative = yRel;
+        return d;
+    }
+
+    /** A touchpad (TouchpadElement), or a scroll bar (ScrollBarElement), at a position. */
+    public static ControlElementDescription ofType(String type, float xRel, float yRel) {
+        ControlElementDescription d = new ControlElementDescription();
+        d.type = type;
+        d.sensitivity = 1.0f;
         d.centerXRelative = xRel;
         d.centerYRelative = yRel;
         return d;

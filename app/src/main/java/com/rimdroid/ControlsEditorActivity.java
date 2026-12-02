@@ -194,7 +194,7 @@ public class ControlsEditorActivity extends Activity implements InputControlsVie
                 v -> { el.setAlpha(Math.round(v * 2.55f)); controls.invalidate(); });
         // "Opacity → all": copy THIS element's opacity to every element at once
         // (Zomdroid-style), instead of adjusting each one separately.
-        Button toAll = new Button(this);
+        Button toAll = panelButton();
         toAll.setText("Opacity → all elements");
         toAll.setOnClickListener(v -> {
             controls.applyAlphaToAll(el.getAlpha());
@@ -217,6 +217,16 @@ public class ControlsEditorActivity extends Activity implements InputControlsVie
             MouseStickElement m = (MouseStickElement) el;
             addSlider("Sensitivity", 25, 800, Math.round(m.getSensitivity() * 100), "%",
                     v -> m.setSensitivity(v / 100f));
+        } else if (el instanceof com.rimdroid.input.TouchpadElement) {
+            com.rimdroid.input.TouchpadElement t = (com.rimdroid.input.TouchpadElement) el;
+            addSlider("Sensitivity", 25, 800, Math.round(t.getSensitivity() * 100), "%",
+                    v -> t.setSensitivity(v / 100f));
+            addCheckbox("No outline", t.isNoOutline(), t::setNoOutline);
+            addCheckbox("Full screen (in the game: anywhere off the other controls)", t.isFullScreen(), t::setFullScreen);
+        } else if (el instanceof com.rimdroid.input.ScrollBarElement) {
+            com.rimdroid.input.ScrollBarElement sb = (com.rimdroid.input.ScrollBarElement) el;
+            addSlider("Sensitivity", 25, 800, Math.round(sb.getSensitivity() * 100), "%",
+                    v -> sb.setSensitivity(v / 100f));
         } else if (el instanceof WasdStickElement) {
             WasdStickElement w = (WasdStickElement) el;
             final String[] names = {"Up", "Right", "Down", "Left"};
@@ -226,8 +236,10 @@ public class ControlsEditorActivity extends Activity implements InputControlsVie
             }
         }
 
-        Button del = new Button(this);
+        Button del = panelButton();
         del.setText(R.string.editor_delete);
+        del.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFB3261E));   // destructive: red
+        del.setTextColor(0xFFFFFFFF);
         del.setOnClickListener(v -> { controls.removeSelected(); panel.setVisibility(View.GONE); });
         LinearLayout.LayoutParams lp = rowParams();
         lp.topMargin = (int) (16 * density);
@@ -369,6 +381,17 @@ public class ControlsEditorActivity extends Activity implements InputControlsVie
         panelContainer.addView(cb, lp);
     }
 
+    /** A panel button in the launcher's style: filled, rounded (the theme's AppTheme.Button), with
+     *  less side padding so two fit in a row of the narrow panel. */
+    private Button panelButton() {
+        com.google.android.material.button.MaterialButton b = new com.google.android.material.button.MaterialButton(this);
+        int pad = (int) (12 * density);
+        b.setPaddingRelative(pad, b.getPaddingTop(), pad, b.getPaddingBottom());
+        b.setSingleLine(true);
+        b.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        return b;
+    }
+
     private LinearLayout.LayoutParams rowParams() {
         return new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -377,7 +400,8 @@ public class ControlsEditorActivity extends Activity implements InputControlsVie
     // ===== toolbar actions =====
 
     private void showAddDialog() {
-        final String[] items = { "Button", "Mouse-stick (cursor)", "Camera-stick (keys)" };
+        final String[] items = { "Button", "Mouse-stick (cursor)", "Camera-stick (keys)",
+                "Touchpad (cursor)", "Scroll bar (mouse wheel)" };
         new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.editor_add)
                 .setItems(items, (d, which) -> {
@@ -386,6 +410,8 @@ public class ControlsEditorActivity extends Activity implements InputControlsVie
                         case 1:  desc = ControlElementDescription.mouseStick(0.5f, 0.5f); break;
                         case 2:  desc = ControlElementDescription.wasdStick(
                                 Binding.KEY_UP, Binding.KEY_RIGHT, Binding.KEY_DOWN, Binding.KEY_LEFT, 0.5f, 0.5f); break;
+                        case 3:  desc = ControlElementDescription.ofType("TOUCHPAD", 0.5f, 0.5f); break;
+                        case 4:  desc = ControlElementDescription.ofType("SCROLL_BAR", 0.5f, 0.5f); break;
                         default: desc = ControlElementDescription.button("BTN", Binding.MOUSE_LEFT, "CIRCLE", 0.5f, 0.5f); break;
                     }
                     controls.addElement(desc);
@@ -407,16 +433,19 @@ public class ControlsEditorActivity extends Activity implements InputControlsVie
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        Button choose = new Button(this);
+        Button choose = panelButton();
         choose.setText(R.string.editor_icon_choose);
         choose.setOnClickListener(v -> pickPackThen(pack -> pickIconFromPack(pack, b)));
-        Button remove = new Button(this);
+        Button remove = panelButton();
         remove.setText(R.string.editor_icon_remove);
         remove.setEnabled(b.getIcon() != null);
         remove.setOnClickListener(v -> { b.setIcon(null, false); controls.invalidate(); buildPanel(b); });
         LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        half.setMarginEnd((int) (4 * density));
         row.addView(choose, half);
-        row.addView(remove, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams half2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        half2.setMarginStart((int) (4 * density));
+        row.addView(remove, half2);
         LinearLayout.LayoutParams lp = rowParams();
         lp.bottomMargin = (int) (10 * density);
         panelContainer.addView(row, lp);

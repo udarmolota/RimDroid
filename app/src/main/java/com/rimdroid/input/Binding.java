@@ -108,7 +108,50 @@ public enum Binding {
 
     // --- Modifiers: held while clicking (Shift = queue orders / multi-select in RimWorld) ---
     // SDL_SCANCODE_LSHIFT=225, SDLK_LSHIFT=225|0x40000000. No text (modifier).
-    KEY_LSHIFT(Kind.KEY, 225, 0x400000E1, null, "Left Shift");
+    KEY_LSHIFT(Kind.KEY, 225, 0x400000E1, null, "Left Shift"),
+    // SDL_SCANCODE_LCTRL=224, LALT=226 (player request, 2026-11-22: mods bind Alt-clicks).
+    KEY_LCTRL(Kind.KEY, 224, 0x400000E0, null, "Left Ctrl"),
+    KEY_LALT(Kind.KEY, 226, 0x400000E2, null, "Left Alt"),
+    // Right-hand modifiers (SDL_SCANCODE_RCTRL/RSHIFT/RALT = 228..230).
+    KEY_RCTRL(Kind.KEY, 228, 0x400000E4, null, "Right Ctrl"),
+    KEY_RSHIFT(Kind.KEY, 229, 0x400000E5, null, "Right Shift"),
+    KEY_RALT(Kind.KEY, 230, 0x400000E6, null, "Right Alt"),
+
+    // --- More keyboard keys (2026-12-01): punctuation, navigation, Caps Lock, the numeric keypad.
+    // Every engine maps them: GameActivity.xKey (X11), NativeGameOverlay.androidKeyCode (1.6 native),
+    // ClrInput.fromSdl (1.7). ---
+    KEY_MINUS(Kind.KEY, 45, 45, "-", "Minus  -"),
+    KEY_EQUALS(Kind.KEY, 46, 61, "=", "Equals  ="),
+    KEY_LEFTBRACKET(Kind.KEY, 47, 91, "[", "Left bracket  ["),
+    KEY_RIGHTBRACKET(Kind.KEY, 48, 93, "]", "Right bracket  ]"),
+    KEY_BACKSLASH(Kind.KEY, 49, 92, "\\", "Backslash  \\"),
+    KEY_SEMICOLON(Kind.KEY, 51, 59, ";", "Semicolon  ;"),
+    KEY_APOSTROPHE(Kind.KEY, 52, 39, "'", "Apostrophe  '"),
+    KEY_GRAVE(Kind.KEY, 53, 96, "`", "Backquote  `"),
+    KEY_SLASH(Kind.KEY, 56, 47, "/", "Slash  /"),
+    KEY_CAPSLOCK(Kind.KEY, 57, 0x40000039, null, "Caps Lock"),
+    KEY_INSERT(Kind.KEY, 73, 0x40000049, null, "Insert"),
+    KEY_HOME(Kind.KEY, 74, 0x4000004A, null, "Home"),
+    KEY_PAGEUP(Kind.KEY, 75, 0x4000004B, null, "Page Up"),
+    KEY_END(Kind.KEY, 77, 0x4000004D, null, "End"),
+    KEY_PAGEDOWN(Kind.KEY, 78, 0x4000004E, null, "Page Down"),
+    // Numeric keypad: SDL_SCANCODE_KP_DIVIDE..KP_PERIOD = 84..99; keycode = scancode | 0x40000000.
+    KEY_KP_DIVIDE(Kind.KEY, 84, 0x40000054, "/", "Numpad /"),
+    KEY_KP_MULTIPLY(Kind.KEY, 85, 0x40000055, "*", "Numpad *"),
+    KEY_KP_MINUS(Kind.KEY, 86, 0x40000056, "-", "Numpad -"),
+    KEY_KP_PLUS(Kind.KEY, 87, 0x40000057, "+", "Numpad +"),
+    KEY_KP_ENTER(Kind.KEY, 88, 0x40000058, null, "Numpad Enter"),
+    KEY_KP_1(Kind.KEY, 89, 0x40000059, "1", "Numpad 1"),
+    KEY_KP_2(Kind.KEY, 90, 0x4000005A, "2", "Numpad 2"),
+    KEY_KP_3(Kind.KEY, 91, 0x4000005B, "3", "Numpad 3"),
+    KEY_KP_4(Kind.KEY, 92, 0x4000005C, "4", "Numpad 4"),
+    KEY_KP_5(Kind.KEY, 93, 0x4000005D, "5", "Numpad 5"),
+    KEY_KP_6(Kind.KEY, 94, 0x4000005E, "6", "Numpad 6"),
+    KEY_KP_7(Kind.KEY, 95, 0x4000005F, "7", "Numpad 7"),
+    KEY_KP_8(Kind.KEY, 96, 0x40000060, "8", "Numpad 8"),
+    KEY_KP_9(Kind.KEY, 97, 0x40000061, "9", "Numpad 9"),
+    KEY_KP_0(Kind.KEY, 98, 0x40000062, "0", "Numpad 0"),
+    KEY_KP_PERIOD(Kind.KEY, 99, 0x40000063, ".", "Numpad .");
 
     public enum Kind { NONE, MOUSE, SCROLL, KEY, SPECIAL }
 

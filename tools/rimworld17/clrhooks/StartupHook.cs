@@ -48,6 +48,120 @@ internal static class StartupHook
         foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies()) TryBindPlacing(a);
         try { rd_set_placing_query(pollPlacingRef); } catch { }
         Log(4, "ready: " + redirects.Count + " assembly redirects");
+        StartAndroidHost();   // 1.7.5013+ only; returns at once on older builds
+    }
+
+    // ---- RimWorld 1.7.5013+: Waylith's own Android windowing ------------------------------------
+    //
+    // From 1.7.5013 the engine opens its window through its own windowing library instead of GLFW.
+    // Its Android backend must be set up by the app (AndroidHost.Initialize, "from Application.onCreate")
+    // and then runs the game's Main itself, on a thread of its own, once the activity reports it is
+    // created (nativeCreate). So here, before Main: Initialize with the JNIEnv of the thread that
+    // started the runtime (libclrhost, rd_clr_jni_env: it sees the app's classes) and a delegate that
+    // runs the real Main; tell ClrActivity (rd_clr_waylith_ready), which then sends nativeCreate; and
+    // park this thread for good: the game lives on AndroidHost's thread and exits the process from there.
+
+    [DllImport("clrhost")]
+    static extern IntPtr rd_clr_jni_env();
+
+    [DllImport("clrhost")]
+    static extern void rd_clr_waylith_ready();
+
+    static void StartAndroidHost()
+    {
+        Type host = Type.GetType("Waylith.Windowing.Backends.Android.AndroidHost, Waylith.Windowing", false);
+        if (host == null) return;   // 1.7.5005 and older: GLFW (libglfw.so)
+        MethodInfo init = host.GetMethod("Initialize", BindingFlags.Public | BindingFlags.Static, null,
+            new[] { typeof(IntPtr), typeof(Func<int>) }, null);
+        MethodInfo main = Assembly.GetEntryAssembly()?.EntryPoint;
+        if (init == null || main == null)
+        {
+            Say(6, "AndroidHost: " + (init == null ? "no Initialize(IntPtr, Func<int>)" : "no entry point") + "; the game will not get a window");
+            return;
+        }
+        string[] all = Environment.GetCommandLineArgs();
+        string[] args = all.Length > 1 ? all[1..] : Array.Empty<string>();
+        try
+        {
+            init.Invoke(null, new object[] { rd_clr_jni_env(), (Func<int>)(() => RunMain(main, args)) });
+        }
+        catch (Exception e)
+        {
+            Say(6, "AndroidHost.Initialize failed: " + (e.InnerException ?? e));
+            return;
+        }
+        Say(4, "AndroidHost initialised; the game starts on its thread once the activity is created");
+        StartPlacingPump(host);
+        rd_clr_waylith_ready();
+        System.Threading.Thread.Sleep(System.Threading.Timeout.Infinite);
+    }
+
+    // ClrActivity's one-finger building reads what is being placed (PollPlacing, below). Up to 1.7.5005
+    // libglfw.so asked on every glfwPollEvents, on the game's thread; 5013+ has no GLFW, so a timer asks
+    // the engine to run the same query on its thread (AndroidHost.Post, drained by the game loop) about
+    // 60 times a second, never more than one at a time (a long load must not pile them up).
+
+    [DllImport("glfw")]
+    static extern void rd_poll_placing();
+
+    static int placingPending;
+
+    static void StartPlacingPump(Type host)
+    {
+        Type platform = host.Assembly.GetType("Waylith.Windowing.Backends.Android.AndroidPlatform");
+        Type action = platform != null ? typeof(Action<>).MakeGenericType(platform) : null;
+        MethodInfo post = action != null
+            ? host.GetMethod("Post", BindingFlags.NonPublic | BindingFlags.Static, null, new[] { action }, null)
+            : null;
+        if (post == null) { Say(5, "AndroidHost.Post not found: one-finger building stays off"); return; }
+        Delegate poll = Delegate.CreateDelegate(action,
+            typeof(StartupHook).GetMethod(nameof(PollPlacingOnGameThread), BindingFlags.NonPublic | BindingFlags.Static));
+        object[] postArgs = { poll };
+        var t = new System.Threading.Thread(() =>
+        {
+            for (;;)
+            {
+                System.Threading.Thread.Sleep(16);
+                if (System.Threading.Interlocked.CompareExchange(ref placingPending, 1, 0) != 0) continue;
+                try { post.Invoke(null, postArgs); }
+                catch { placingPending = 0; }
+            }
+        }) { IsBackground = true, Name = "rd-placing" };
+        t.Start();
+    }
+
+    static void PollPlacingOnGameThread(object platform)
+    {
+        try { rd_poll_placing(); }
+        catch { }
+        finally { placingPending = 0; }
+    }
+
+    static int RunMain(MethodInfo main, string[] args)
+    {
+        int code = 0;
+        try
+        {
+            object r = main.Invoke(null, main.GetParameters().Length == 1 ? new object[] { args } : null);
+            if (r is int i) code = i;
+            else if (r is System.Threading.Tasks.Task<int> ti) code = ti.GetAwaiter().GetResult();
+            else if (r is System.Threading.Tasks.Task t) t.GetAwaiter().GetResult();
+        }
+        catch (Exception e)
+        {
+            Say(6, "Main failed: " + (e is TargetInvocationException && e.InnerException != null ? e.InnerException : e));
+            code = 1;
+        }
+        Say(4, "Main returned " + code);
+        Environment.Exit(code);   // libclrhost's atexit handler ends the process at once
+        return code;
+    }
+
+    /** To logcat and to dotnet.log (stdout goes there through libclrhost). */
+    static void Say(int priority, string text)
+    {
+        Log(priority, text);
+        try { Console.WriteLine("[RimDroid] " + text); } catch { }
     }
 
     // ---- assemblies -----------------------------------------------------------------------------

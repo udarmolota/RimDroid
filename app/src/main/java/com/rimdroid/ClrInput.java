@@ -39,21 +39,21 @@ final class ClrInput implements InputSink.Backend {
 
     // ---- InputSink.Backend (from the on-screen controls; positions are view pixels) ----
 
-    @Override public void touch(int x, int y) { ClrActivity.glfwTouch(2, x, y); }
+    @Override public void touch(int x, int y) { ClrActivity.inTouch(2, x, y); }
 
     @Override public void button(int button, boolean down, int x, int y) {
         int b = button == 1 ? 0 : button == 3 ? 1 : button == 2 ? 2 : -1;
-        if (b >= 0) ClrActivity.glfwMouse(b, down ? 1 : 0, x, y);
+        if (b >= 0) ClrActivity.inMouse(b, down ? 1 : 0, x, y);
     }
 
     @Override public void scroll(int x, int y, int dy) {
-        ClrActivity.glfwTouch(2, x, y);
-        ClrActivity.glfwScroll(0, dy);
+        ClrActivity.inTouch(2, x, y);
+        ClrActivity.inScroll(0, dy);
     }
 
     @Override public void key(int sdlScancode, int sdlKeycode, boolean down) {
         int k = fromSdl(sdlScancode);
-        if (k > 0) ClrActivity.glfwKey(k, down ? 1 : 0, 0);
+        if (k > 0) ClrActivity.inKey(k, down ? 1 : 0, 0);
     }
 
     @Override public void text(String text) { typeText(text); }
@@ -62,12 +62,12 @@ final class ClrInput implements InputSink.Backend {
 
     static void typeText(String text) {
         if (text == null) return;
-        text.codePoints().forEach(cp -> { if (cp >= 0x20 && cp != 0x7f) ClrActivity.glfwChar(cp); });
+        text.codePoints().forEach(cp -> { if (cp >= 0x20 && cp != 0x7f) ClrActivity.inChar(cp); });
     }
 
     static void tapKey(int glfwKey) {
-        ClrActivity.glfwKey(glfwKey, 1, 0);
-        ClrActivity.glfwKey(glfwKey, 0, 0);
+        ClrActivity.inKey(glfwKey, 1, 0);
+        ClrActivity.inKey(glfwKey, 0, 0);
     }
 
     // ---- a physical keyboard (ClrActivity.dispatchKeyEvent) and the soft keyboard's key events ----
@@ -76,8 +76,9 @@ final class ClrInput implements InputSink.Backend {
     static boolean onKeyEvent(KeyEvent e) {
         int k = fromAndroid(e.getKeyCode());
         if (k <= 0 || (e.getAction() != KeyEvent.ACTION_DOWN && e.getAction() != KeyEvent.ACTION_UP)) return false;
+        if (ClrActivity.inAndroidKey(e)) return true;   // 1.7.5013+: the engine reads Android keys itself
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
-        if (!down || e.getRepeatCount() == 0) ClrActivity.glfwKey(k, down ? 1 : 0, 0);
+        if (!down || e.getRepeatCount() == 0) ClrActivity.inKey(k, down ? 1 : 0, 0);
         if (down) {
             int cp = e.getUnicodeChar(e.getMetaState());
             if (cp > 0 && (cp & KeyCharacterMapFlags.COMBINING) == 0) typeText(new String(Character.toChars(cp)));
@@ -132,6 +133,12 @@ final class ClrInput implements InputSink.Backend {
             case 81: return DOWN;
             case 82: return UP;
             case 98: return KP_0;
+            case 99: return KP_0 + 10;   // GLFW_KEY_KP_DECIMAL 330
+            case 84: return KP_0 + 11;   // KP_DIVIDE 331
+            case 85: return KP_0 + 12;   // KP_MULTIPLY 332
+            case 86: return KP_0 + 13;   // KP_SUBTRACT 333
+            case 87: return KP_0 + 14;   // KP_ADD 334
+            case 88: return KP_0 + 15;   // KP_ENTER 335
             case 224: return LEFT_CONTROL;
             case 225: return LEFT_SHIFT;
             case 226: return LEFT_ALT;
@@ -140,6 +147,75 @@ final class ClrInput implements InputSink.Backend {
             case 229: return RIGHT_SHIFT;
             case 230: return RIGHT_ALT;
             case 231: return RIGHT_SUPER;
+            default: return 0;
+        }
+    }
+
+    /** GLFW key → Android key code (the engine's own Android backend, 1.7.5013+); 0 if none. */
+    static int glfwToAndroid(int g) {
+        if (g >= 'A' && g <= 'Z') return KeyEvent.KEYCODE_A + (g - 'A');
+        if (g >= '0' && g <= '9') return KeyEvent.KEYCODE_0 + (g - '0');
+        if (g >= F1 && g < F1 + 12) return KeyEvent.KEYCODE_F1 + (g - F1);
+        if (g >= KP_0 && g <= KP_0 + 9) return KeyEvent.KEYCODE_NUMPAD_0 + (g - KP_0);
+        switch (g - KP_0) {
+            case 10: return KeyEvent.KEYCODE_NUMPAD_DOT;
+            case 11: return KeyEvent.KEYCODE_NUMPAD_DIVIDE;
+            case 12: return KeyEvent.KEYCODE_NUMPAD_MULTIPLY;
+            case 13: return KeyEvent.KEYCODE_NUMPAD_SUBTRACT;
+            case 14: return KeyEvent.KEYCODE_NUMPAD_ADD;
+            case 15: return KeyEvent.KEYCODE_NUMPAD_ENTER;
+        }
+        switch (g) {
+            case SPACE: return KeyEvent.KEYCODE_SPACE;
+            case ESCAPE: return KeyEvent.KEYCODE_ESCAPE;
+            case ENTER: return KeyEvent.KEYCODE_ENTER;
+            case TAB: return KeyEvent.KEYCODE_TAB;
+            case BACKSPACE: return KeyEvent.KEYCODE_DEL;
+            case DELETE: return KeyEvent.KEYCODE_FORWARD_DEL;
+            case INSERT: return KeyEvent.KEYCODE_INSERT;
+            case RIGHT: return KeyEvent.KEYCODE_DPAD_RIGHT;
+            case LEFT: return KeyEvent.KEYCODE_DPAD_LEFT;
+            case DOWN: return KeyEvent.KEYCODE_DPAD_DOWN;
+            case UP: return KeyEvent.KEYCODE_DPAD_UP;
+            case PAGE_UP: return KeyEvent.KEYCODE_PAGE_UP;
+            case PAGE_DOWN: return KeyEvent.KEYCODE_PAGE_DOWN;
+            case HOME: return KeyEvent.KEYCODE_MOVE_HOME;
+            case END: return KeyEvent.KEYCODE_MOVE_END;
+            case CAPS_LOCK: return KeyEvent.KEYCODE_CAPS_LOCK;
+            case '-': return KeyEvent.KEYCODE_MINUS;
+            case '=': return KeyEvent.KEYCODE_EQUALS;
+            case '[': return KeyEvent.KEYCODE_LEFT_BRACKET;
+            case ']': return KeyEvent.KEYCODE_RIGHT_BRACKET;
+            case '\\': return KeyEvent.KEYCODE_BACKSLASH;
+            case ';': return KeyEvent.KEYCODE_SEMICOLON;
+            case '\'': return KeyEvent.KEYCODE_APOSTROPHE;
+            case '`': return KeyEvent.KEYCODE_GRAVE;
+            case ',': return KeyEvent.KEYCODE_COMMA;
+            case '.': return KeyEvent.KEYCODE_PERIOD;
+            case '/': return KeyEvent.KEYCODE_SLASH;
+            case LEFT_SHIFT: return KeyEvent.KEYCODE_SHIFT_LEFT;
+            case RIGHT_SHIFT: return KeyEvent.KEYCODE_SHIFT_RIGHT;
+            case LEFT_CONTROL: return KeyEvent.KEYCODE_CTRL_LEFT;
+            case RIGHT_CONTROL: return KeyEvent.KEYCODE_CTRL_RIGHT;
+            case LEFT_ALT: return KeyEvent.KEYCODE_ALT_LEFT;
+            case RIGHT_ALT: return KeyEvent.KEYCODE_ALT_RIGHT;
+            case LEFT_SUPER: return KeyEvent.KEYCODE_META_LEFT;
+            case RIGHT_SUPER: return KeyEvent.KEYCODE_META_RIGHT;
+            default: return 0;
+        }
+    }
+
+    /** The KeyEvent.META_* bits a modifier key sets while held; 0 for other keys. */
+    static int metaOf(int androidKey) {
+        switch (androidKey) {
+            case KeyEvent.KEYCODE_SHIFT_LEFT: return KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON;
+            case KeyEvent.KEYCODE_SHIFT_RIGHT: return KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_RIGHT_ON;
+            case KeyEvent.KEYCODE_CTRL_LEFT: return KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON;
+            case KeyEvent.KEYCODE_CTRL_RIGHT: return KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_RIGHT_ON;
+            case KeyEvent.KEYCODE_ALT_LEFT: return KeyEvent.META_ALT_ON | KeyEvent.META_ALT_LEFT_ON;
+            case KeyEvent.KEYCODE_ALT_RIGHT: return KeyEvent.META_ALT_ON | KeyEvent.META_ALT_RIGHT_ON;
+            case KeyEvent.KEYCODE_META_LEFT: return KeyEvent.META_META_ON | KeyEvent.META_META_LEFT_ON;
+            case KeyEvent.KEYCODE_META_RIGHT: return KeyEvent.META_META_ON | KeyEvent.META_META_RIGHT_ON;
             default: return 0;
         }
     }

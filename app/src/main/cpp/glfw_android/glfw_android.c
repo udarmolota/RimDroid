@@ -171,6 +171,12 @@ typedef int (*PFN_rd_is_placing)(void);
 static _Atomic PFN_rd_is_placing g_is_placing_cb;
 static _Atomic int g_placing;
 API void rd_set_placing_query(PFN_rd_is_placing cb) { g_is_placing_cb = cb; }
+// RimWorld 1.7.5013+ never calls glfwPollEvents (no GLFW): RimDroidClrHooks calls this on the game's
+// thread instead, through the engine's own event queue.
+API void rd_poll_placing(void) {
+    PFN_rd_is_placing cb = g_is_placing_cb;
+    if (cb) g_placing = cb();
+}
 JNIEXPORT jint JNICALL Java_com_rimdroid_ClrActivity_placingMode(JNIEnv* env, jclass c) {
     (void)env; (void)c;
     return (jint)g_placing;

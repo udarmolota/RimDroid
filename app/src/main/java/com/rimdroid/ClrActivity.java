@@ -21,11 +21,124 @@ import java.util.List;
  * Android in this own process (":clr"). The SurfaceView is the game's window: our libglfw.so hands
  * its surface to the engine for Vulkan, and touches, keys and the Back button go through it as
  * GLFW events. The log grows in a strip on top and in the instance's dotnet.log, for reports.
+ *
+ * RimWorld 1.7.5013+ has no GLFW: its engine opens the window through its own Android backend, which
+ * talks to this activity as a {@link com.ludeon.waylith.WaylithActivity} (see there). The game's
+ * startup hook sets that backend up and calls {@link #onWaylithReady()}; from then on the surface,
+ * lifecycle and input go to the engine's natives instead of libglfw.so (the in* methods below pick).
  */
-public class ClrActivity extends Activity {
+public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
     public static final String EXTRA_INSTANCE = "rimdroid.instance";
     private static final String TAG = "RimDroid/clr";
     private static boolean started;   // one runtime per process
+
+    // ---- RimWorld 1.7.5013+: the engine's own Android backend ----
+
+    private static volatile ClrActivity current;
+    /** nativeCreate has been sent: the engine knows this activity. */
+    private static volatile boolean waylithCreated;
+    private int displayW, displayH, displayHz;   // what the engine is told about the display
+
+    /** From libclrhost (rd_clr_waylith_ready), on the runtime's thread: AndroidHost.Initialize ran. */
+    @SuppressWarnings("unused")
+    static void onWaylithReady() {
+        markEngineReady();
+        Log.i(TAG, "Waylith Android backend ready");
+        ClrActivity a = current;
+        if (a != null) a.ui.post(a::startWaylith);
+    }
+
+    /** Introduces this activity to the engine, which then starts the game's Main on its own thread. */
+    private void startWaylith() {
+        if (waylithCreated || !engineReady()) return;
+        android.content.res.Configuration c = getResources().getConfiguration();
+        android.view.ViewConfiguration vc = android.view.ViewConfiguration.get(this);
+        // Density 1: the game works in its buffer's pixels, as it did with GLFW (the UI scale is
+        // RimDroid's, DotnetEngine.defaultUiScale).
+        nativeConfiguration(1f, displayHz, displayW, displayH,
+                (c.uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES,
+                c.fontScale, 0, true, android.view.ViewConfiguration.getDoubleTapTimeout(), vc.getScaledTouchSlop(),
+                c.getLocales().toLanguageTags());
+        nativeCreate(this, android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        waylithCreated = true;
+        nativeLifecycle(0);
+        if (resumed) nativeLifecycle(1);
+        nativeFocus(hasWindowFocus());
+        nativeInsets(0, 0, 0, 0);
+        if (surface != null && surface.getHolder().getSurface().isValid() && bufferW > 0)
+            nativeSurfaceChanged(surface.getHolder().getSurface(), bufferW, bufferH);
+        Log.i(TAG, "Waylith: activity created, display " + displayW + "x" + displayH + " @ " + displayHz + " Hz");
+    }
+
+    private boolean resumed;
+
+    @Override protected void onStart() { super.onStart(); if (waylithCreated) nativeLifecycle(0); }
+    @Override protected void onStop() { if (waylithCreated) nativeLifecycle(3); super.onStop(); }
+    @Override public void onWindowFocusChanged(boolean focus) {
+        super.onWindowFocusChanged(focus);
+        if (waylithCreated) nativeFocus(focus);
+    }
+    @Override public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (waylithCreated) nativeTrimMemory(level);
+    }
+
+    // The game's pointer and keys: libglfw.so up to 1.7.5005, the engine's natives from 5013.
+    // Positions are the game's buffer pixels.
+    private static float wx, wy;          // the pointer, last position sent
+    private static int wButtons;          // MotionEvent.BUTTON_* bits held
+    private static int wMeta;             // KeyEvent.META_* of the modifier keys held
+
+    static void inTouch(int action, float x, float y) {
+        if (!waylithCreated) { glfwTouch(action, x, y); return; }
+        wx = x; wy = y;
+        nativePointer(wButtons != 0 ? 2 : 5, 0, 3, x, y, wButtons != 0 ? 1f : 0f, 0f, 0f, wButtons, wMeta,
+                android.os.SystemClock.uptimeMillis());
+    }
+
+    /** button: 0 left, 1 right, 2 middle. */
+    static void inMouse(int button, int down, float x, float y) {
+        if (!waylithCreated) { glfwMouse(button, down, x, y); return; }
+        int bit = button == 0 ? 1 : button == 1 ? 2 : 4;
+        wButtons = down != 0 ? wButtons | bit : wButtons & ~bit;
+        wx = x; wy = y;
+        nativePointer(down != 0 ? 0 : 1, 0, 3, x, y, wButtons != 0 ? 1f : 0f, 0f, 0f, wButtons, wMeta,
+                android.os.SystemClock.uptimeMillis());
+    }
+
+    static void inScroll(float dx, float dy) {
+        if (!waylithCreated) { glfwScroll(dx, dy); return; }
+        nativeScroll(wx, wy, dx, dy, wMeta, android.os.SystemClock.uptimeMillis());
+    }
+
+    /** A GLFW key code (ClrInput's tables), as before. */
+    static void inKey(int glfwKey, int pressed, int codepoint) {
+        if (!waylithCreated) { glfwKey(glfwKey, pressed, codepoint); return; }
+        int kc = ClrInput.glfwToAndroid(glfwKey);
+        if (kc == 0) return;
+        int meta = ClrInput.metaOf(kc);
+        if (meta != 0) wMeta = pressed != 0 ? wMeta | meta : wMeta & ~meta;
+        nativeKey(pressed != 0, kc, 0, wMeta, 0, android.os.SystemClock.uptimeMillis());
+    }
+
+    /** One typed character (the soft keyboard, the controls' text keys). */
+    static void inChar(int codepoint) {
+        if (!waylithCreated) { glfwChar(codepoint); return; }
+        long t = android.os.SystemClock.uptimeMillis();
+        nativeKey(true, 0, 0, wMeta, codepoint, t);
+        nativeKey(false, 0, 0, wMeta, 0, t);
+    }
+
+    /** A physical key as Android reports it, straight to the engine; false before 1.7.5013 is up. */
+    static boolean inAndroidKey(android.view.KeyEvent e) {
+        if (!waylithCreated) return false;
+        int a = e.getAction();
+        if (a != android.view.KeyEvent.ACTION_DOWN && a != android.view.KeyEvent.ACTION_UP) return false;
+        boolean down = a == android.view.KeyEvent.ACTION_DOWN;
+        int uc = down ? e.getUnicodeChar(e.getMetaState()) : 0;
+        nativeKey(down, e.getKeyCode(), e.getScanCode(), e.getMetaState(), uc, e.getEventTime());
+        return true;
+    }
 
     private TextView text;
     private android.view.View logStrip;
@@ -74,6 +187,7 @@ public class ClrActivity extends Activity {
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        current = this;
         System.loadLibrary("glfw");
         String instanceName = getIntent().getStringExtra(EXTRA_INSTANCE);
         InstanceSettings settings = instanceName != null ? new InstanceSettings(instanceName) : null;
@@ -108,8 +222,12 @@ public class ClrActivity extends Activity {
                 bufferW = w; bufferH = hh;
                 updateInputGeometry();
                 glfwSurface(h.getSurface(), w, hh);
+                if (waylithCreated) nativeSurfaceChanged(h.getSurface(), w, hh);
             }
-            @Override public void surfaceDestroyed(android.view.SurfaceHolder h) { glfwSurface(null, 0, 0); }
+            @Override public void surfaceDestroyed(android.view.SurfaceHolder h) {
+                glfwSurface(null, 0, 0);
+                if (waylithCreated) nativeSurfaceDestroyed();
+            }
         });
         TouchInput touch = new TouchInput();
         android.view.ScaleGestureDetector pinch = new android.view.ScaleGestureDetector(this, touch);
@@ -343,6 +461,7 @@ public class ClrActivity extends Activity {
         // own frame limit to it.
         int hz = Math.round(best.getRefreshRate());
         glfwDisplayMode(w, h, fpsCap > 0 ? Math.min(fpsCap, hz) : hz);
+        displayW = w; displayH = h; displayHz = fpsCap > 0 ? Math.min(fpsCap, hz) : hz;
         Log.i(TAG, "display mode " + w + "x" + h + " @ " + best.getRefreshRate() + " Hz (was " + current.getRefreshRate() + ")");
         return best.getRefreshRate();
     }
@@ -419,6 +538,8 @@ public class ClrActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        resumed = true;
+        if (waylithCreated) nativeLifecycle(1);
         if (fpsText != null) { fpsLastTimeMs = 0; ui.removeCallbacks(fpsTextTick); ui.postDelayed(fpsTextTick, 1000); }
         if (perfHandler != null) { perfHandler.removeCallbacks(perfTick); perfHandler.post(perfTick); }
         if (gamepad != null) gamepad.start();
@@ -430,6 +551,8 @@ public class ClrActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        resumed = false;
+        if (waylithCreated) nativeLifecycle(2);
         super.onPause();
         if (gamepad != null) gamepad.stop();
         android.view.Choreographer.getInstance().removeFrameCallback(cursorWarp);
@@ -440,6 +563,8 @@ public class ClrActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (waylithCreated) nativeDestroy(isFinishing());
+        if (current == this) current = null;
         super.onDestroy();
         if (perfThread != null) perfThread.quitSafely();
     }
@@ -496,23 +621,23 @@ public class ClrActivity extends Activity {
         private boolean buttonDown, twoDown;
         private float lastX, lastY;
         private final Runnable delayedPress = () -> {
-            if (pressed && !buttonDown) { glfwMouse(dragButton, 1, gx(lastX), gy(lastY)); buttonDown = true; }
+            if (pressed && !buttonDown) { inMouse(dragButton, 1, gx(lastX), gy(lastY)); buttonDown = true; }
         };
         private final Runnable delayedTwoPress = () -> {
-            if (twoPanning && !twoDown) { glfwMouse(2, 1, gx(focusX), gy(focusY)); twoDown = true; }
+            if (twoPanning && !twoDown) { inMouse(2, 1, gx(focusX), gy(focusY)); twoDown = true; }
         };
         private final Runnable longPress = () -> {
             if (!pending || gesture) return;
             pending = false;
             rightClicked = true;
             hasPreview = false; previewCell = -1;
-            glfwMouse(1, 1, gx(downX), gy(downY));
-            glfwMouse(1, 0, gx(downX), gy(downY));
+            inMouse(1, 1, gx(downX), gy(downY));
+            inMouse(1, 0, gx(downX), gy(downY));
             input.controls.maybeHaptic();
         };
 
         /** The game's pointer to the finger; the drawn cursor stays. */
-        private void pointerTo(float x, float y) { glfwTouch(2, gx(x), gy(y)); }
+        private void pointerTo(float x, float y) { inTouch(2, gx(x), gy(y)); }
 
         // Touch positions are the surface's view pixels; the game's are its buffer's.
         private float gx(float x) { return surface.getWidth() > 0 && bufferW > 0 ? x * bufferW / surface.getWidth() : x; }
@@ -530,7 +655,7 @@ public class ClrActivity extends Activity {
             if (button == 2) {
                 ui.postDelayed(delayedPress, PAN_PRESS_DELAY_MS);   // pan: see PAN_PRESS_DELAY_MS
             } else {
-                glfwMouse(button, 1, gx(downX), gy(downY));
+                inMouse(button, 1, gx(downX), gy(downY));
                 buttonDown = true;
             }
         }
@@ -538,7 +663,7 @@ public class ClrActivity extends Activity {
         /** Lets go of the drag's button, if it went down at all. */
         private void release(float x, float y) {
             ui.removeCallbacks(delayedPress);
-            if (pressed && buttonDown) glfwMouse(dragButton, 0, gx(x), gy(y));
+            if (pressed && buttonDown) inMouse(dragButton, 0, gx(x), gy(y));
             pressed = false;
             buttonDown = false;
         }
@@ -548,7 +673,7 @@ public class ClrActivity extends Activity {
         private void endTwoPan() {
             ui.removeCallbacks(delayedTwoPress);
             if (!twoPanning) return;
-            if (twoDown) glfwMouse(2, 0, gx(focusX), gy(focusY));
+            if (twoDown) inMouse(2, 0, gx(focusX), gy(focusY));
             twoPanning = false;
             twoDown = false;
         }
@@ -585,9 +710,9 @@ public class ClrActivity extends Activity {
             pending = false;
             final float tx = gx(x), ty = gy(y), px = previewX, py = previewY;
             pointerTo(x, y);
-            glfwMouse(0, 1, tx, ty);
+            inMouse(0, 1, tx, ty);
             ui.postDelayed(() -> {
-                glfwMouse(0, 0, tx, ty);
+                inMouse(0, 0, tx, ty);
                 if (restorePreview && (placingMode() & 3) == 1)
                     ui.postDelayed(() -> { if ((placingMode() & 3) == 1) pointerTo(px, py); }, 35);
             }, 50);
@@ -706,7 +831,7 @@ public class ClrActivity extends Activity {
                     mouseTo(x, y);
                     float v = e.getAxisValue(android.view.MotionEvent.AXIS_VSCROLL);
                     float h = e.getAxisValue(android.view.MotionEvent.AXIS_HSCROLL);
-                    if (v != 0 || h != 0) glfwScroll(h, v);
+                    if (v != 0 || h != 0) inScroll(h, v);
                     return true;
                 case android.view.MotionEvent.ACTION_HOVER_ENTER:
                 case android.view.MotionEvent.ACTION_HOVER_MOVE:
@@ -741,15 +866,15 @@ public class ClrActivity extends Activity {
             if (down == ((mouseButtons & mask) != 0)) return;
             mouseButtons = down ? mouseButtons | mask : mouseButtons & ~mask;
             mouseTo(x, y);
-            glfwMouse(button, down ? 1 : 0, gx(x), gy(y));
+            inMouse(button, down ? 1 : 0, gx(x), gy(y));
         }
 
         @Override public boolean onScale(android.view.ScaleGestureDetector d) {
             if (!gesture) return true;
             scaleAcc *= d.getScaleFactor();
             pointerTo(d.getFocusX(), d.getFocusY());          // zoom where the fingers are
-            while (scaleAcc >= STEP) { glfwScroll(0, 1); scaleAcc /= STEP; }     // spread: zoom in
-            while (scaleAcc <= 1f / STEP) { glfwScroll(0, -1); scaleAcc *= STEP; } // pinch: zoom out
+            while (scaleAcc >= STEP) { inScroll(0, 1); scaleAcc /= STEP; }     // spread: zoom in
+            while (scaleAcc <= 1f / STEP) { inScroll(0, -1); scaleAcc *= STEP; } // pinch: zoom out
             return true;
         }
     }

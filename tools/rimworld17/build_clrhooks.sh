@@ -19,7 +19,7 @@ native() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else pri
 REFS="$WORK/refs.rsp"
 for f in "$FW"/*.dll; do printf '%s\n' "-r:\"$(native "$f")\"" >> "$REFS"; done
 mkdir -p "$OUT"
-set -- -nologo -noconfig -nostdlib+ -target:library -optimize+ -deterministic+ \
+set -- -nologo -noconfig -nostdlib+ -target:library -optimize+ -deterministic+ -unsafe+ \
     "-out:$(native "$OUT/RimDroidClrHooks.dll")" "@$(native "$REFS")"
 for f in "$HERE"/clrhooks/*.cs; do set -- "$@" "$(native "$f")"; done
 if [ -n "${CSC_DLL:-}" ]; then

@@ -84,13 +84,32 @@ static char** to_cstrings(JNIEnv* env, jobjectArray arr, int* count) {
     return out;
 }
 
-// Returns the managed exit code, or a negative number when the runtime could not start.
 static void exit_now(void) { _exit(0); }
+
+// RimWorld 1.7.5013+ opens its window through Waylith's own Android backend, which must be set up
+// with a JNIEnv that sees the app's classes (AndroidHost.Initialize looks up
+// com.ludeon.waylith.WaylithActivity). RimDroidClrHooks does that from the game's startup hook, which
+// runs on this same thread inside runClr, so the env of this call is the right one.
+static JNIEnv* g_env;
+static jclass g_activity_class;
+
+__attribute__((visibility("default"))) void* rd_clr_jni_env(void) { return g_env; }
+
+// The startup hook has called AndroidHost.Initialize: ClrActivity may now talk to the engine.
+__attribute__((visibility("default"))) void rd_clr_waylith_ready(void) {
+    if (!g_env || !g_activity_class) return;
+    jmethodID m = (*g_env)->GetStaticMethodID(g_env, g_activity_class, "onWaylithReady", "()V");
+    if (m) (*g_env)->CallStaticVoidMethod(g_env, g_activity_class, m);
+    if ((*g_env)->ExceptionCheck(g_env)) (*g_env)->ExceptionClear(g_env);
+}
+
+// Returns the managed exit code, or a negative number when the runtime could not start.
 
 JNIEXPORT jint JNICALL
 Java_com_rimdroid_ClrActivity_runClr(JNIEnv* env, jclass clazz, jstring jCoreclr, jstring jAssembly,
                                      jstring jLogFile, jobjectArray jKeys, jobjectArray jValues, jobjectArray jArgs) {
-    (void)clazz;
+    g_env = env;
+    g_activity_class = (jclass)(*env)->NewGlobalRef(env, clazz);
     const char* coreclrPath = (*env)->GetStringUTFChars(env, jCoreclr, NULL);
     const char* assembly = (*env)->GetStringUTFChars(env, jAssembly, NULL);
     const char* logFile = (*env)->GetStringUTFChars(env, jLogFile, NULL);

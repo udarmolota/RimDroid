@@ -78,6 +78,7 @@ public class LauncherFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         rvInstances        = view.findViewById(R.id.rv_instances);
+        observeInstallProgress(view);
         emptyCard          = view.findViewById(R.id.launcher_empty_card);
         // The empty-state card (no instance yet): the wiki's quick start and the two in-app downloads,
         // which are otherwise only in the drawer.
@@ -258,6 +259,13 @@ public class LauncherFragment extends Fragment {
                 // still explains what's missing if they tap it.
                 name.setText(gi.isComplete() ? gi.getName() : gi.getName() + "  ⚠ incomplete");
                 // (renderer subtitle is commented out in the layout — keep the binding out too)
+                // The game build under the name ("1.7.5021" from "1.7.5021 rev1365"), hidden if unknown.
+                TextView version = v.findViewById(R.id.instance_item_version);
+                String build = com.rimdroid.InstanceUpdater.versionOf(new java.io.File(gi.getGamePath()));
+                int rev = build.indexOf(' ');
+                if (rev > 0) build = build.substring(0, rev);
+                version.setText(getString(R.string.instance_version, build));
+                version.setVisibility(build.isEmpty() ? View.GONE : View.VISIBLE);
 
                 launch.setOnClickListener(x -> launchInstance(gi));
                 settings.setOnClickListener(x -> openInstanceSettings(gi));   // gear = straight to Settings
@@ -596,24 +604,48 @@ public class LauncherFragment extends Fragment {
         return "rimworld";
     }
 
-    /** After a ZIP instance install from the launcher button, detect the GPU and set the recommended
-     *  driver on the new instance, then show a one-time dialog (no navigation — already on launcher). */
-    private void adviseDriverForPendingInstall() {
-        final String inst = pendingInstallName;
-        pendingInstallName = null;
-        if (inst == null) return;
-        new Thread(() -> {
-            final com.rimdroid.GpuDriverAdvisor.Result r =
-                    com.rimdroid.GpuDriverAdvisor.applyRecommendedDriver(inst);
-            mainHandler.post(() -> {
-                if (!isAdded() || getView() == null || !r.announce) return;
-                new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
-                        .setTitle(R.string.driver_auto_set_title)
-                        .setMessage(getString(R.string.driver_auto_set, r.gpuName, r.driverLabel))
-                        .setPositiveButton(android.R.string.ok, null)
-                        .show();
-            });
-        }, "rd-gpu-advise").start();
+    // ---- Install progress card (InstallerService.STATE) -----------------------
+
+    private boolean installWasRunning;
+
+    /** The card above the instances while an install or update runs; it follows the service's state
+     *  for as long as this screen's view lives, so it is right again on every return. */
+    private void observeInstallProgress(View view) {
+        View card = view.findViewById(R.id.install_progress_card);
+        TextView title = view.findViewById(R.id.install_progress_title);
+        TextView message = view.findViewById(R.id.install_progress_message);
+        com.google.android.material.progressindicator.LinearProgressIndicator bar =
+                view.findViewById(R.id.install_progress_bar);
+        InstallerService.STATE.observe(getViewLifecycleOwner(), st -> {
+            if (st == null || !st.running) {
+                card.setVisibility(View.GONE);
+                if (installWasRunning) {   // just finished: the new instance, the driver dialog
+                    installWasRunning = false;
+                    refreshInstances();
+                    InstallerService.takeDriverAdvice();   // the driver is set quietly, no notice (her call, 2026-12-02)
+                }
+                return;
+            }
+            installWasRunning = true;
+            card.setVisibility(View.VISIBLE);
+            title.setText(st.title);
+            message.setText(st.message);
+            message.setVisibility(st.message != null ? View.VISIBLE : View.GONE);
+            if (st.percent < 0) {
+                if (!bar.isIndeterminate()) {   // switching mode needs the bar hidden
+                    bar.setVisibility(View.INVISIBLE);
+                    bar.setIndeterminate(true);
+                    bar.setVisibility(View.VISIBLE);
+                }
+            } else {
+                if (bar.isIndeterminate()) {
+                    bar.setVisibility(View.INVISIBLE);
+                    bar.setIndeterminate(false);
+                    bar.setVisibility(View.VISIBLE);
+                }
+                bar.setProgressCompat(st.percent, true);
+            }
+        });
     }
 
     // ---- Installer broadcast ------------------------------------------------
@@ -628,7 +660,9 @@ public class LauncherFragment extends Fragment {
             } else if (InstallerService.BROADCAST_DONE.equals(action)) {
                 appendLog(msg);
                 refreshInstances();
-                adviseDriverForPendingInstall();
+                // The driver is now set by InstallerService and announced by the progress card's
+                // observer (no notice any more); doing it here too showed the dialog twice.
+                pendingInstallName = null;
             } else if (InstallerService.BROADCAST_ERROR.equals(action)) {
                 appendLog("ERROR: " + msg);
             }

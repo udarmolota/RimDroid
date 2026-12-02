@@ -375,7 +375,7 @@ public class ModsFragment extends Fragment {
         List<String> ids = new ArrayList<>();
         for (Row r : shown(true)) if (r.mod == null || !r.mod.official) ids.add(r.packageId);
         if (ids.isEmpty()) return;
-        new MaterialAlertDialogBuilder(requireContext())
+        new MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_RimDroid_ButtonDialog)
                 .setMessage(getString(R.string.mods_disable_all_confirm, ids.size()))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.mods_disable_all, (d, w) -> {
@@ -426,7 +426,7 @@ public class ModsFragment extends Fragment {
                 sb.append("\n• ").append(m != null ? m.name : id);
             }
         }
-        MaterialAlertDialogBuilder b = new MaterialAlertDialogBuilder(requireContext())
+        MaterialAlertDialogBuilder b = new MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_RimDroid_ButtonDialog)
                 .setTitle(R.string.mods_sort_title)
                 .setMessage(sb.toString());
         // Unmet dependencies have two ways out: install what is missing, or switch off what needs it.
@@ -637,7 +637,7 @@ public class ModsFragment extends Fragment {
     private void confirmDelete(ModList.Mod m) {
         GameInstance gi = current();
         if (gi == null) return;
-        new MaterialAlertDialogBuilder(requireContext())
+        new MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_RimDroid_ButtonDialog)
                 .setTitle(getString(R.string.mod_delete_title, m.name))
                 .setMessage(R.string.mod_delete_message)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -669,7 +669,7 @@ public class ModsFragment extends Fragment {
                 sb.append("\n\n").append(d);
             }
         }
-        new MaterialAlertDialogBuilder(requireContext())
+        new MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_RimDroid_ButtonDialog)
                 .setTitle(r.mod != null ? r.mod.name : r.packageId)
                 .setMessage(sb.toString())
                 .setPositiveButton(android.R.string.ok, null)

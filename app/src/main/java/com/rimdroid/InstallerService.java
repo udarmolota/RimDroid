@@ -56,6 +56,43 @@ public class InstallerService extends Service {
     public static final String EXTRA_MESSAGE      = "message";
     public static final String EXTRA_SUCCESS      = "success";
 
+    // ---- progress for the launcher's main screen (2026-12-01, as Zomdroid shows it) ----
+
+    /** What the installer is doing: the launcher's progress card observes STATE. */
+    public static final class TaskState {
+        public static final TaskState IDLE = new TaskState(false, null, null, -1);
+        public final boolean running;
+        public final String title, message;
+        /** 0..100, or -1 when unknown (an indeterminate bar). */
+        public final int percent;
+        TaskState(boolean running, String title, String message, int percent) {
+            this.running = running; this.title = title; this.message = message; this.percent = percent;
+        }
+    }
+
+    public static final androidx.lifecycle.MutableLiveData<TaskState> STATE =
+            new androidx.lifecycle.MutableLiveData<>(TaskState.IDLE);
+
+    /** Any thread. A null title/message keeps the current one. */
+    public static void postState(String title, String message, int percent) {
+        TaskState cur = STATE.getValue();
+        STATE.postValue(new TaskState(true,
+                title != null ? title : cur != null ? cur.title : null,
+                message != null ? message : cur != null ? cur.message : null, percent));
+    }
+
+    public static void postIdle() { STATE.postValue(TaskState.IDLE); }
+
+    /** The GPU driver chosen for the instance just installed, for the launcher's one-time dialog. */
+    private static volatile GpuDriverAdvisor.Result driverAdvice;
+
+    /** Takes (and clears) the driver advice of the last install; null if none. */
+    public static GpuDriverAdvisor.Result takeDriverAdvice() {
+        GpuDriverAdvisor.Result r = driverAdvice;
+        driverAdvice = null;
+        return r;
+    }
+
     private AppStorage storage;
     private LauncherPreferences prefs;
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -80,6 +117,13 @@ public class InstallerService extends Service {
         if (task == null) return START_NOT_STICKY;
 
         startForeground(NOTIF_ID, buildNotification("Installing..."));
+        String taskName = intent.getStringExtra(EXTRA_INSTANCE_NAME);
+        switch (task) {
+            case TASK_INSTALL_INSTANCE: postState(getString(R.string.install_progress_installing, taskName), null, -1); break;
+            case TASK_UPDATE_INSTANCE:  postState(getString(R.string.install_progress_updating, taskName), null, -1); break;
+            case TASK_RESTORE_INSTANCE: postState(getString(R.string.install_progress_restoring, taskName), null, -1); break;
+            default:                    postState(getString(R.string.install_progress_libs), null, -1); break;
+        }
 
         new Thread(() -> {
             try {
@@ -91,6 +135,10 @@ public class InstallerService extends Service {
                         busy = true;
                         try {
                             installInstance(zipPath, instanceName, extras);
+                            // The recommended GPU driver, set here so it does not depend on which
+                            // screen is open; the launcher shows the dialog (takeDriverAdvice).
+                            try { driverAdvice = GpuDriverAdvisor.applyRecommendedDriver(instanceName); }
+                            catch (Throwable t) { Log.w(TAG, "driver advice failed", t); }
                         } finally {
                             deleteCachedCopy(zipPath);
                             busy = false;
@@ -126,6 +174,7 @@ public class InstallerService extends Service {
                 Log.e(TAG, "Install failed", e);
                 broadcastError(e.getMessage());
             } finally {
+                postIdle();
                 stopForeground(true);
                 stopSelf(startId);
             }
@@ -176,6 +225,9 @@ public class InstallerService extends Service {
 
         File zipFile = new File(zipPath);
         if (!zipFile.exists()) throw new Exception("Zip not found: " + zipPath);
+        // Settings left under this name by a deleted instance (older launchers kept some) must not
+        // pass to the new one: it starts from the defaults of its own game version.
+        InstanceSettings.delete(instanceName);
 
         // Make sure the shared deps bundle is present AND at the current revision before setting up the
         // instance (which stamps deps-installed at the end). This guarantees e.g. the x86_64 X11 client
@@ -361,10 +413,22 @@ public class InstallerService extends Service {
 
     private void extractZip(File zipFile, File destDir) throws IOException {
         destDir.mkdirs();
+        int total = 0, done = 0;
+        try (java.util.zip.ZipFile zf = new java.util.zip.ZipFile(zipFile)) { total = zf.size(); }
+        catch (IOException ignored) { }
+        long lastPost = 0;
         try (ZipInputStream zis = new ZipInputStream(new FileInputStream(zipFile))) {
             ZipEntry entry;
             byte[] buf = new byte[65536];
             while ((entry = zis.getNextEntry()) != null) {
+                done++;
+                long now = android.os.SystemClock.uptimeMillis();
+                if (total > 0 && now - lastPost >= 300) {   // the launcher's bar and the notification
+                    lastPost = now;
+                    int pct = Math.min(100, done * 100 / total);
+                    postState(null, null, pct);
+                    updateNotification(pct);
+                }
                 File out = new File(destDir, entry.getName());
                 if (entry.isDirectory()) {
                     out.mkdirs();
@@ -474,6 +538,7 @@ public class InstallerService extends Service {
 
     private void broadcastProgress(String msg) {
         Log.d(TAG, msg);
+        postState(null, msg, -1);
         Intent i = new Intent(BROADCAST_PROGRESS);
         i.setPackage(getPackageName());   // explicit target so RECEIVER_NOT_EXPORTED receivers get it
         i.putExtra(EXTRA_MESSAGE, msg);
@@ -507,6 +572,18 @@ public class InstallerService extends Service {
         NotificationChannel ch = new NotificationChannel(
                 CHANNEL, "Installation", NotificationManager.IMPORTANCE_LOW);
         getSystemService(NotificationManager.class).createNotificationChannel(ch);
+    }
+
+    private void updateNotification(int percent) {
+        Notification n = new NotificationCompat.Builder(this, CHANNEL)
+                .setContentTitle("RimDroid")
+                .setContentText("Installing... " + percent + "%")
+                .setSmallIcon(android.R.drawable.ic_popup_sync)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setProgress(100, percent, false)
+                .build();
+        getSystemService(NotificationManager.class).notify(NOTIF_ID, n);
     }
 
     private Notification buildNotification(String text) {

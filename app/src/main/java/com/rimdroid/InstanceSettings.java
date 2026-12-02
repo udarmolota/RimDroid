@@ -358,27 +358,19 @@ public class InstanceSettings {
         p.edit().remove(pfx + "controls").apply();
     }
 
-    /** Remove all stored keys for an instance (call when the instance is deleted). */
+    /**
+     * Remove all stored keys for an instance (call when the instance is deleted, and before one is
+     * installed under that name). Every key under its prefix: a fixed list missed the newer ones
+     * (engine, texture tier, text and UI scale...), and a new instance with the same name inherited
+     * them; a 1.6 instance made where a deleted 1.7 "RimWorld" had been started on box64 + native
+     * Mono with the 1.7 instance's settings and got the driver notice meant for box64 (2026-12-02).
+     */
     public static void delete(String instanceName) {
         SharedPreferences p = LauncherPreferences.requireSingleton().getSharedPrefs();
         String pfx = "inst:" + instanceName + ":";
-        p.edit()
-                .remove(pfx + "renderer")
-                .remove(pfx + "driver_so")
-                .remove(pfx + "debug")
-                .remove(pfx + "interpreter")
-                .remove(pfx + "compat_mode")
-                .remove(pfx + "native_mono")
-                .remove(pfx + "native_mono_launch_ms")
-                .remove(pfx + "native_mono_failures")
-                .remove(pfx + "env_vars")
-                .remove(pfx + "haptic")
-                .remove(pfx + "reverse_landscape")
-                .remove(pfx + "fixed_res")
-                .remove(pfx + "fps_cap")
-                .remove(pfx + "render_scale_pct")
-                .remove(pfx + "controls")
-                .apply();
+        SharedPreferences.Editor e = p.edit();
+        for (String key : p.getAll().keySet()) if (key.startsWith(pfx)) e.remove(key);
+        e.apply();
     }
 }
 

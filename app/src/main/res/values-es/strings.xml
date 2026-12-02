@@ -541,4 +541,33 @@ En la nube: %2$s
     <string name="projects_page">Página</string>
     <string name="projects_latest_version">Última versión: %1$s</string>
     <string name="projects_here">Estás aquí</string>
+    <!-- Instance card: the game build under the instance name. -->
+    <string name="instance_version">Versión %1$s</string>
+    <!-- In-game controls editing (hold the V button): the banner on top. -->
+    <string name="controls_ingame_edit_hint">Arrastra para mover · mantén V para terminar</string>
+    <!-- Launcher: the install progress card on the main screen. -->
+    <string name="install_progress_installing">Instalando %1$s…</string>
+    <string name="install_progress_updating">Actualizando %1$s…</string>
+    <string name="install_progress_restoring">Restaurando %1$s…</string>
+    <string name="install_progress_libs">Instalando las bibliotecas de renderizado…</string>
+    <string name="install_progress_copying">Copiando el archivo del juego…</string>
+    <!-- Safe start (instance menu): one launch without mods, default settings. -->
+    <string name="safe_start">Inicio seguro</string>
+    <string name="safe_start_title">Inicio seguro de %1$s</string>
+    <string name="safe_start_message">El juego se inicia una vez sin tus mods, con las opciones del juego y del lanzador por defecto. Tus mods, ajustes y partidas no se tocan.\n\nSi el juego llega al menú principal, funciona en este teléfono y el problema está en tus mods o ajustes. Si no, envía un informe de error justo después.</string>
+    <string name="safe_start_go">Iniciar</string>
+    <string name="safe_start_passed_title">Inicio seguro superado</string>
+    <string name="safe_start_passed">El juego llegó al menú principal sin tus mods ni ajustes: funciona en este teléfono. El problema está en tus mods o ajustes: desactiva los mods por mitades para encontrar el culpable.</string>
+    <string name="safe_start_failed_title">Inicio seguro fallido</string>
+    <string name="safe_start_failed">El juego se cerró antes del menú principal incluso sin mods y con los ajustes por defecto. Envía un informe de error ahora (menú lateral → Reportar un error).</string>
+    <!-- Mods screen: Workshop update check (mods.ModUpdates). -->
+    <string name="mods_update_check">Buscar actualización</string>
+    <string name="mods_update_check_all">Buscar actualizaciones de todos los mods</string>
+    <string name="mods_update_none_checkable">No hay mods del Workshop que comprobar aquí.</string>
+    <string name="mods_update_failed">No se pudo contactar con Steam para algunos mods. Revisa la conexión e inténtalo de nuevo.</string>
+    <string name="mods_update_all_current">Todos los mods están al día.</string>
+    <string name="mods_update_available_one">Hay una actualización: toca el botón verde para descargarla.</string>
+    <string name="mods_update_current_one">Este mod está al día.</string>
+    <string name="mods_update_found">Actualizaciones para %1$d mod(s)</string>
+    <string name="mods_update_download">Descargar</string>
 </resources>

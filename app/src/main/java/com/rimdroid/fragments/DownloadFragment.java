@@ -561,11 +561,7 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
 
     /** Off-thread GPU detect → set the instance's recommended driver → inform the user. */
     private void showDriverResult(com.rimdroid.GpuDriverAdvisor.Result r) {
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireActivity())
-                .setTitle(R.string.driver_auto_set_title)
-                .setMessage(getString(R.string.driver_auto_set, r.gpuName, r.driverLabel))
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+        // The driver is set quietly now: no notice (her call, 2026-12-02).
     }
 
     private void scrollLogToBottom() {

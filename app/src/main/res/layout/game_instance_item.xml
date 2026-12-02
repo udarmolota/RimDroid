@@ -46,6 +46,17 @@
                 android:ellipsize="end"
                 android:maxLines="1" />
 
+            <!-- The game build from the instance's Version.txt, small, under the name. -->
+            <TextView
+                android:id="@+id/instance_item_version"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="12sp"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:visibility="gone" />
+
             <!--TextView
                 android:id="@+id/instance_item_subtitle"
                 android:layout_width="match_parent"

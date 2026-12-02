@@ -57,7 +57,9 @@ public class SettingsFragment extends Fragment {
         if (instName == null || instName.isEmpty()) instName = "default";
         instanceName = instName;
         inst = new InstanceSettings(instName);
-        requireActivity().setTitle(getString(R.string.nav_settings) + " — " + instName);
+        // "Settings" stays the title; the instance's name goes under it, smaller (the toolbar's subtitle).
+        requireActivity().setTitle(R.string.nav_settings);
+        setToolbarSubtitle(instName);
 
         Switch swDebug        = view.findViewById(R.id.sw_debug);
         Switch swDragPan      = view.findViewById(R.id.sw_drag_pan);
@@ -440,5 +442,20 @@ public class SettingsFragment extends Fragment {
         note.setText(waylithInstance ? R.string.waylith_renderer_note : R.string.engine_native_renderer_note);
         note.setVisibility(vulkanOnly ? View.VISIBLE : View.GONE);
         view.findViewById(R.id.ll_vk_compat).setVisibility(nativeEngine ? View.VISIBLE : View.GONE);
+    }
+
+    /** The toolbar's second, smaller line; null clears it (on leaving: other screens have none). */
+    private void setToolbarSubtitle(String text) {
+        if (getActivity() instanceof androidx.appcompat.app.AppCompatActivity) {
+            androidx.appcompat.app.ActionBar ab =
+                    ((androidx.appcompat.app.AppCompatActivity) getActivity()).getSupportActionBar();
+            if (ab != null) ab.setSubtitle(text);
+        }
+    }
+
+    @Override
+    public void onDestroyView() {
+        setToolbarSubtitle(null);
+        super.onDestroyView();
     }
 }

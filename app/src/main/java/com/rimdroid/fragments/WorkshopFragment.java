@@ -351,7 +351,7 @@ public class WorkshopFragment extends Fragment {
         if (titles.size() > MANY_MODS) {
             message = getString(R.string.workshop_download_many, titles.size()) + "\n\n" + message;
         }
-        new MaterialAlertDialogBuilder(requireContext())
+        new MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_RimDroid_ButtonDialog)
                 .setTitle(getString(R.string.workshop_download_title, titles.size()))
                 .setMessage(message)
                 .setPositiveButton(R.string.workshop_download_go, (d, w) -> startDownload())

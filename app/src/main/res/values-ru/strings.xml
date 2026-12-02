@@ -543,4 +543,33 @@
     <string name="projects_page">Страница</string>
     <string name="projects_latest_version">Последняя версия: %1$s</string>
     <string name="projects_here">Вы здесь</string>
+    <!-- Instance card: the game build under the instance name. -->
+    <string name="instance_version">Версия %1$s</string>
+    <!-- In-game controls editing (hold the V button): the banner on top. -->
+    <string name="controls_ingame_edit_hint">Перетащите кнопки · удерживайте V, чтобы закончить</string>
+    <!-- Launcher: the install progress card on the main screen. -->
+    <string name="install_progress_installing">Установка %1$s…</string>
+    <string name="install_progress_updating">Обновление %1$s…</string>
+    <string name="install_progress_restoring">Восстановление %1$s…</string>
+    <string name="install_progress_libs">Установка библиотек рендера…</string>
+    <string name="install_progress_copying">Копирование архива игры…</string>
+    <!-- Safe start (instance menu): one launch without mods, default settings. -->
+    <string name="safe_start">Безопасный запуск</string>
+    <string name="safe_start_title">Безопасный запуск: %1$s</string>
+    <string name="safe_start_message">Игра запустится один раз без ваших модов, с настройками игры и лаунчера по умолчанию. Ваши моды, настройки и сохранения не меняются.\n\nЕсли игра дойдёт до главного меню, значит, на этом телефоне она работает, а проблема в модах или настройках. Если нет, сразу отправьте отчёт об ошибке.</string>
+    <string name="safe_start_go">Запустить</string>
+    <string name="safe_start_passed_title">Безопасный запуск прошёл</string>
+    <string name="safe_start_passed">Игра дошла до главного меню без ваших модов и настроек: на этом телефоне она работает. Проблема в модах или настройках: выключайте моды половинами, чтобы найти виноватый.</string>
+    <string name="safe_start_failed_title">Безопасный запуск не прошёл</string>
+    <string name="safe_start_failed">Игра закрылась до главного меню даже без модов и с настройками по умолчанию. Пожалуйста, отправьте отчёт об ошибке сейчас (боковое меню → Сообщить об ошибке).</string>
+    <!-- Mods screen: Workshop update check (mods.ModUpdates). -->
+    <string name="mods_update_check">Проверить обновление</string>
+    <string name="mods_update_check_all">Проверить обновления всех модов</string>
+    <string name="mods_update_none_checkable">Здесь нет модов из Мастерской для проверки.</string>
+    <string name="mods_update_failed">Не удалось связаться со Steam для части модов. Проверьте подключение и попробуйте ещё раз.</string>
+    <string name="mods_update_all_current">Все моды актуальны.</string>
+    <string name="mods_update_available_one">Есть обновление: нажмите зелёную кнопку, чтобы скачать его.</string>
+    <string name="mods_update_current_one">Мод актуален.</string>
+    <string name="mods_update_found">Обновления для модов: %1$d</string>
+    <string name="mods_update_download">Скачать</string>
 </resources>

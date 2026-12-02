@@ -547,4 +547,33 @@
     <string name="projects_page">主页</string>
     <string name="projects_latest_version">最新版本：%1$s</string>
     <string name="projects_here">你在这里</string>
+    <!-- Instance card: the game build under the instance name. -->
+    <string name="instance_version">版本 %1$s</string>
+    <!-- In-game controls editing (hold the V button): the banner on top. -->
+    <string name="controls_ingame_edit_hint">拖动以移动 · 长按 V 结束</string>
+    <!-- Launcher: the install progress card on the main screen. -->
+    <string name="install_progress_installing">正在安装 %1$s…</string>
+    <string name="install_progress_updating">正在更新 %1$s…</string>
+    <string name="install_progress_restoring">正在恢复 %1$s…</string>
+    <string name="install_progress_libs">正在安装渲染库…</string>
+    <string name="install_progress_copying">正在复制游戏压缩包…</string>
+    <!-- Safe start (instance menu): one launch without mods, default settings. -->
+    <string name="safe_start">安全启动</string>
+    <string name="safe_start_title">安全启动：%1$s</string>
+    <string name="safe_start_message">游戏将在不加载你的模组、使用游戏和启动器默认设置的情况下启动一次。你的模组、设置和存档不会被改动。\n\n如果游戏能进入主菜单，说明它在这台手机上可以运行，问题出在你的模组或设置上。如果不能，请立即发送错误报告。</string>
+    <string name="safe_start_go">启动</string>
+    <string name="safe_start_passed_title">安全启动成功</string>
+    <string name="safe_start_passed">游戏在不加载你的模组和设置的情况下进入了主菜单：它在这台手机上可以运行。问题出在模组或设置上：可以每次关闭一半模组来找出原因。</string>
+    <string name="safe_start_failed_title">安全启动失败</string>
+    <string name="safe_start_failed">即使没有模组并使用默认设置，游戏也在主菜单之前关闭了。请现在发送错误报告（侧边菜单 → 报告问题）。</string>
+    <!-- Mods screen: Workshop update check (mods.ModUpdates). -->
+    <string name="mods_update_check">检查更新</string>
+    <string name="mods_update_check_all">检查所有模组的更新</string>
+    <string name="mods_update_none_checkable">这里没有可检查的创意工坊模组。</string>
+    <string name="mods_update_failed">部分模组无法连接到 Steam。请检查网络后重试。</string>
+    <string name="mods_update_all_current">所有模组都是最新的。</string>
+    <string name="mods_update_available_one">有可用更新：点击绿色按钮即可下载。</string>
+    <string name="mods_update_current_one">此模组已是最新版本。</string>
+    <string name="mods_update_found">%1$d 个模组有更新</string>
+    <string name="mods_update_download">下载</string>
 </resources>

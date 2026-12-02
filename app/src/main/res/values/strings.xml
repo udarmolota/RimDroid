@@ -565,4 +565,33 @@ In the cloud: %2$s
     <string name="projects_page">Page</string>
     <string name="projects_latest_version">Latest version: %1$s</string>
     <string name="projects_here">You are here</string>
+    <!-- Instance card: the game build under the instance name. -->
+    <string name="instance_version">Version %1$s</string>
+    <!-- In-game controls editing (hold the V button): the banner on top. -->
+    <string name="controls_ingame_edit_hint">Drag to move · hold V to finish</string>
+    <!-- Launcher: the install progress card on the main screen. -->
+    <string name="install_progress_installing">Installing %1$s…</string>
+    <string name="install_progress_updating">Updating %1$s…</string>
+    <string name="install_progress_restoring">Restoring %1$s…</string>
+    <string name="install_progress_libs">Installing renderer libraries…</string>
+    <string name="install_progress_copying">Copying the game archive…</string>
+    <!-- Safe start (instance menu): one launch without mods, default settings. -->
+    <string name="safe_start">Safe start</string>
+    <string name="safe_start_title">Safe start of %1$s</string>
+    <string name="safe_start_message">The game starts once without your mods, with the game\'s default options and the launcher\'s default settings. Your mods, settings and saves are not touched.\n\nIf the game reaches its main menu, it works on this phone and the trouble is in your mods or settings. If it does not, send a bug report right after.</string>
+    <string name="safe_start_go">Start</string>
+    <string name="safe_start_passed_title">Safe start passed</string>
+    <string name="safe_start_passed">The game reached its main menu without your mods and settings: it works on this phone. The problem is in your mods or settings: turn mods off in halves to find the one.</string>
+    <string name="safe_start_failed_title">Safe start failed</string>
+    <string name="safe_start_failed">The game closed before its main menu even without mods and with default settings. Please send a bug report now (side menu → Report a bug).</string>
+    <!-- Mods screen: Workshop update check (mods.ModUpdates). -->
+    <string name="mods_update_check">Check for an update</string>
+    <string name="mods_update_check_all">Check all mods for updates</string>
+    <string name="mods_update_none_checkable">No Workshop mods to check here.</string>
+    <string name="mods_update_failed">Could not reach Steam for some mods. Check the connection and try again.</string>
+    <string name="mods_update_all_current">All mods are up to date.</string>
+    <string name="mods_update_available_one">An update is available: tap the green button to download it.</string>
+    <string name="mods_update_current_one">This mod is up to date.</string>
+    <string name="mods_update_found">Updates for %1$d mod(s)</string>
+    <string name="mods_update_download">Download</string>
 </resources>

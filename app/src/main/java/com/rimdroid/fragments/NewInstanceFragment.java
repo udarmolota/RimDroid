@@ -168,14 +168,7 @@ public class NewInstanceFragment extends Fragment {
                     com.rimdroid.GpuDriverAdvisor.applyRecommendedDriver(inst);
             mainHandler.post(() -> {
                 if (!isAdded() || getView() == null) return;
-                if (!r.announce) { leave(); return; }
-                new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
-                        .setTitle(R.string.driver_auto_set_title)
-                        .setMessage(getString(R.string.driver_auto_set, r.gpuName, r.driverLabel))
-                        .setCancelable(false)
-                        .setPositiveButton(android.R.string.ok,
-                                (d, w) -> leave())
-                        .show();
+                leave();   // the driver is set quietly, no notice (her call, 2026-12-02)
             });
         }, "rd-gpu-advise").start();
     }
@@ -242,27 +235,45 @@ public class NewInstanceFragment extends Fragment {
         // through mainHandler behind an isAdded() check.
         final android.content.Context appCtx = requireContext().getApplicationContext();
         final String[] extras = extraInstallers.toArray(new String[0]);
+        final Uri zipUri = selectedZipUri;
+        final String title = getString(R.string.install_progress_installing, instanceName);
+        final String copying = getString(R.string.install_progress_copying);
+        InstallerService.postState(title, copying, -1);
         new Thread(() -> {
             try {
                 File cacheZip = new File(appCtx.getCacheDir(), "instance.zip");
                 com.rimdroid.InstallerService.busy = true;   // the launcher must not clear it while it is copied
-                try (InputStream in = appCtx.getContentResolver()
-                        .openInputStream(selectedZipUri);
+                long size = -1;
+                try (android.database.Cursor c = appCtx.getContentResolver().query(zipUri,
+                        new String[]{android.provider.OpenableColumns.SIZE}, null, null, null)) {
+                    if (c != null && c.moveToFirst() && !c.isNull(0)) size = c.getLong(0);
+                } catch (Exception ignored) { }
+                try (InputStream in = appCtx.getContentResolver().openInputStream(zipUri);
                      FileOutputStream out = new FileOutputStream(cacheZip)) {
                     byte[] buf = new byte[65536];
                     int len;
-                    while ((len = in.read(buf)) != -1) out.write(buf, 0, len);
+                    long copied = 0, lastPost = 0;
+                    while ((len = in.read(buf)) != -1) {
+                        out.write(buf, 0, len);
+                        copied += len;
+                        long now = android.os.SystemClock.uptimeMillis();
+                        if (size > 0 && now - lastPost >= 300) {
+                            lastPost = now;
+                            InstallerService.postState(title, copying, (int) Math.min(100, copied * 100 / size));
+                        }
+                    }
                 }
                 InstallerService.startInstallInstance(
                         appCtx, cacheZip.getAbsolutePath(), instanceName, extras);
             } catch (Exception e) {
                 com.rimdroid.InstallerService.busy = false;
-                mainHandler.post(() -> {
-                    if (!isAdded() || getView() == null) return;
-                    btnInstall.setEnabled(true);
-                    btnInstall.setText(R.string.install);
-                });
+                InstallerService.postIdle();
+                mainHandler.post(() -> android.widget.Toast.makeText(appCtx,
+                        "Install failed: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show());
             }
         }).start();
+        // Back to the main screen at once: the progress shows there (as in Zomdroid), with the new
+        // instance and the driver dialog when it is done.
+        leave();
     }
 }

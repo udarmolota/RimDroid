@@ -187,6 +187,8 @@
             <li>Use um nome curto: letras latinas e números, até 40 caracteres.</li>
             <li>Guardar o .zip não é obrigatório, mas ajuda depois para reinstalar ou criar outra
                 instância da mesma versão.</li>
+            <li>Enquanto a instância é criada, um cartão na tela principal mostra o progresso.
+                Enquanto isso você pode sair dessa tela ou do app.</li>
         </ul>
     </section>
 </section>
@@ -265,6 +267,11 @@
             <a href="https://www.mediafire.com/file/s4axik3wwdvrtze/RimDroidCJKmod.zip/file" target="_blank">RimDroidCJKmod</a>:
             adicione o .zip com <b>Instalar mod / DLC</b>, aba <b>MODS</b>, e ative-o no menu de mods
             do jogo. Ele não precisa de outros mods.</li>
+        <li><b>Atualizações:</b> cada mod da Workshop na lista tem um botão com setas circulares que
+            pergunta à Steam se saiu uma versão nova; o mesmo botão no topo, <b>Verificar atualizações
+            de todos os mods</b>, pergunta por todos de uma vez. Um botão verde indica uma atualização:
+            toque nele para baixá-la e instalá-la. Os mods continuam ativados ou desativados como
+            estavam. Funciona para mods da Workshop.</li>
     </ul>
 </section>
 
@@ -360,6 +367,11 @@
         <li><b>Faça pinça</b> com dois dedos para dar zoom.</li>
         <li>Mova a câmera com o analógico esquerdo. Para arrastar o mapa com um dedo, ative
             <b>Mover o mapa arrastando o dedo</b> nas configurações da instância.</li>
+        <li><b>Construir com um dedo</b> (RimWorld 1.7, e 1.6 no motor nativo): com uma construção
+            escolhida no Arquiteto, deslize um dedo pelo mapa para mover o contorno dela, toque no
+            contorno para construir ali, ou toque em outro ponto para levar o contorno até lá. Paredes,
+            pisos, condutos e zonas são desenhados arrastando o dedo. Os menus e a barra de baixo
+            continuam respondendo a um toque simples.</li>
     </ul>
 
     <h3>Controles na tela</h3>
@@ -391,6 +403,20 @@
         <li>O cartão <b>Controles na tela</b> de <b>Importar / exportar</b> (barra inferior → <b>Importar</b>) salva o layout de uma instância como
             arquivo .json ou o carrega. Os ícones não vão no arquivo: em outro celular, aplique lá um
             pacote de ícones.</li>
+        <li>No editor, um <b>toque</b> num elemento abre as configurações dele; um dedo que se move o
+            arrasta.</li>
+        <li><b>Mover os controles dentro do jogo:</b> segure por um instante o botão do olho
+            (<b>V</b>). Cada elemento ganha um contorno e segue o seu dedo, e o jogo ignora os toques
+            enquanto isso. Segure V de novo para terminar: o layout é salvo. Um toque curto em V
+            continua ocultando e mostrando os controles. Tamanho, transparência e ações são alterados
+            no editor.</li>
+        <li><b>Add</b> também oferece um <b>Touchpad (cursor)</b>, como num notebook: deslize um dedo
+            sobre ele para mover o cursor e toque para um clique esquerdo. Nas configurações dele,
+            <b>No outline</b> o deixa invisível e <b>Full screen</b> transforma toda a tela fora dos
+            outros controles em touchpad. E uma <b>Scroll bar (mouse wheel)</b>: deslize para cima ou
+            para baixo nela para girar a roda do mouse, que aproxima o mapa ou rola uma lista.</li>
+        <li>Os botões podem usar mais teclas: Ctrl, Alt e Shift esquerdos e direitos, pontuação,
+            Insert, Home, End, Page Up / Page Down, Caps Lock e o teclado numérico.</li>
     </ul>
 
     <h3>Digitar</h3>
@@ -553,6 +579,20 @@
     <p>
         Os ícones no topo do menu lateral levam às novas versões no GitHub e ao RimDroid no X e no
         Reddit.
+    </p>
+    <p>
+        O relatório começa com um resumo curto (<code>report.txt</code>): como o jogo terminou nas
+        últimas vezes, por exemplo um travamento ou o Android fechando-o por falta de memória, e a causa
+        provável. Vários fechamentos seguidos por falta de memória costumam significar mods demais, ou
+        pesados demais, para o celular.
+    </p>
+    <p>
+        <b>Início seguro</b> no menu ⋮ do cartão de uma instância verifica se o próprio jogo funciona no
+        celular: ele inicia o jogo uma vez sem os seus mods e com as configurações padrão. Seus mods,
+        configurações e saves não são tocados; durante um início seguro o jogo não mostra os seus saves,
+        é o esperado. Se ele chegar ao menu principal, o problema está nos mods ou nas configurações:
+        desative os mods pela metade para achar o culpado. Se não chegar, envie um relatório logo em
+        seguida.
     </p>
 </section>
 </body>

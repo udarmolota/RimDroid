@@ -194,6 +194,8 @@
             <li>Usa un nombre corto: letras latinas y números, hasta 40 caracteres.</li>
             <li>No hace falta conservar el .zip, pero sirve más adelante para reinstalar o para
                 crear otra instancia de la misma versión.</li>
+            <li>Mientras se crea la instancia, una tarjeta en la pantalla principal muestra el
+                progreso. Mientras tanto puedes salir de esa pantalla o de la app.</li>
         </ul>
     </section>
 </section>
@@ -273,6 +275,11 @@
             <a href="https://www.mediafire.com/file/s4axik3wwdvrtze/RimDroidCJKmod.zip/file" target="_blank">RimDroidCJKmod</a>:
             agrega el .zip con <b>Instalar mod / DLC</b>, pestaña <b>MODS</b>, y actívalo en el menú de
             mods del juego. No necesita otros mods.</li>
+        <li><b>Actualizaciones:</b> cada mod del Workshop en la lista tiene un botón con flechas
+            circulares que pregunta a Steam si hay una versión nueva; el mismo botón arriba, <b>Buscar
+            actualizaciones de todos los mods</b>, pregunta por todos a la vez. Un botón verde indica
+            una actualización: tócalo para descargarla e instalarla. Los mods quedan activados o
+            desactivados como estaban. Funciona con mods del Workshop.</li>
     </ul>
 </section>
 
@@ -369,6 +376,11 @@
         <li><b>Pellizca</b> con dos dedos para hacer zoom.</li>
         <li>Mueve la cámara con el stick izquierdo. Para arrastrar el mapa con un dedo, activa
             <b>Mover el mapa arrastrando con el dedo</b> en los ajustes de la instancia.</li>
+        <li><b>Construir con un dedo</b> (RimWorld 1.7, y 1.6 con el motor nativo): con una
+            construcción elegida en el Arquitecto, desliza un dedo por el mapa para mover su contorno,
+            toca el contorno para construirla ahí, o toca otro punto para llevar el contorno allí.
+            Muros, suelos, conductos y zonas se dibujan arrastrando un dedo. Los menús y la barra de
+            abajo siguen respondiendo a un toque normal.</li>
     </ul>
 
     <h3>Controles en pantalla</h3>
@@ -400,6 +412,21 @@
         <li>La tarjeta <b>Controles en pantalla</b> de <b>Importar / exportar</b> (barra inferior → <b>Importar</b>) guarda el diseño de una instancia
             como archivo .json o lo carga. Los iconos no van en el archivo: en otro teléfono aplica allí
             un paquete de iconos.</li>
+        <li>En el editor, un <b>toque</b> en un elemento abre sus ajustes; un dedo que se mueve lo
+            arrastra.</li>
+        <li><b>Mover los controles dentro del juego:</b> mantén pulsado un momento el botón del ojo
+            (<b>V</b>). Cada elemento recibe un contorno y sigue a tu dedo, y el juego ignora los toques
+            mientras tanto. Mantén V otra vez para terminar: la disposición se guarda. Un toque corto en
+            V sigue ocultando y mostrando los controles. El tamaño, la transparencia y las acciones se
+            cambian en el editor.</li>
+        <li><b>Add</b> también ofrece un <b>Touchpad (cursor)</b>, como en un portátil: desliza un dedo
+            sobre él para mover el cursor y tócalo para un clic izquierdo. En sus ajustes, <b>No
+            outline</b> lo vuelve invisible y <b>Full screen</b> convierte toda la pantalla fuera de los
+            demás controles en touchpad. Y una <b>Scroll bar (mouse wheel)</b>: desliza hacia arriba o
+            abajo sobre ella para girar la rueda del mouse, que acerca el mapa o desplaza una
+            lista.</li>
+        <li>Los botones pueden usar más teclas: Ctrl, Alt y Shift izquierdos y derechos, signos de
+            puntuación, Insert, Home, End, Page Up / Page Down, Caps Lock y el teclado numérico.</li>
     </ul>
 
     <h3>Escribir</h3>
@@ -566,6 +593,20 @@
     <p>
         Los iconos en la parte superior del menú lateral llevan a las nuevas versiones en GitHub y a
         RimDroid en X y Reddit.
+    </p>
+    <p>
+        El reporte empieza con un resumen corto (<code>report.txt</code>): cómo terminó el juego las
+        últimas veces, por ejemplo un cierre inesperado o Android cerrándolo por falta de memoria, y la
+        causa probable. Varios cierres seguidos por falta de memoria suelen significar demasiados mods,
+        o mods demasiado pesados, para el teléfono.
+    </p>
+    <p>
+        <b>Inicio seguro</b> en el menú ⋮ de la tarjeta de una instancia comprueba si el juego en sí
+        funciona en el teléfono: lo inicia una vez sin tus mods y con los ajustes por defecto. Tus mods,
+        ajustes y partidas guardadas no se tocan; durante un inicio seguro el juego no muestra tus
+        partidas, es lo esperado. Si llega al menú principal, el problema está en tus mods o ajustes:
+        desactiva los mods por mitades para encontrar el culpable. Si no llega, envía un reporte de
+        error enseguida.
     </p>
 </section>
 </body>

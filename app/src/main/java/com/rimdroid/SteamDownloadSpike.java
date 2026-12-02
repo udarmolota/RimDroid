@@ -90,8 +90,8 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
     // (a fresh Ludeon build may not run in the port yet; Steam's newest stays the default). Read from
     // KNOWN_GOOD_URL (one line to change on GitHub when a newer build is verified, no app release);
     // these constants are the fallback when that file cannot be fetched.
-    private static final long RIMWORLD_1_7_KNOWN_GOOD_MANIFEST = 2171661476947063200L;   // 1.7.5005
-    private static final long RIMWORLD_1_7_KNOWN_GOOD_BUILD = 26571351L;
+    private static final long RIMWORLD_1_7_KNOWN_GOOD_MANIFEST = 5956968933390295464L;   // 1.7.5026 rev1164
+    private static final long RIMWORLD_1_7_KNOWN_GOOD_BUILD = 27067620L;
     private static final String KNOWN_GOOD_URL =
             "https://raw.githubusercontent.com/udarmolota/RimDroid/master/downloads/known_good.json";
 
@@ -237,7 +237,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         } finally {
             if (conn != null) conn.disconnect();
         }
-        progress("Latest RimWorld 1.7 known to work in RimDroid: 1.7.5005 (build "
+        progress("Latest RimWorld 1.7 known to work in RimDroid: 1.7.5026 (build "
                 + RIMWORLD_1_7_KNOWN_GOOD_BUILD + ", built in)");
         return new long[] { RIMWORLD_1_7_KNOWN_GOOD_MANIFEST, RIMWORLD_1_7_KNOWN_GOOD_BUILD };
     }

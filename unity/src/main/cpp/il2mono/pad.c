@@ -193,8 +193,25 @@ static void* game_get_state_pointer(void)
     return &g_game;
 }
 
+// What the player is placing (Bridge Placing.cs, once a frame), for the overlay's one-finger building:
+// 0 nothing, 1 a single building with its cell size and cell under the pointer packed in, 2 a
+// draggable designator. Read over JNI (NativeInput.placingMode).
+static _Atomic int32_t g_placing;
+
+static void placing_set_mode(int32_t mode)
+{
+    g_placing = mode;
+}
+
+IL2MONO_API jint JNICALL Java_com_rimdroid_game_NativeInput_nativePlacingMode(JNIEnv* env, jclass cls)
+{
+    (void)env; (void)cls;
+    return (jint)g_placing;
+}
+
 void il2mono_register_input_icalls(void)
 {
+    p_mono_add_internal_call("RimDroid.Placing::SetMode", (const void*)placing_set_mode);
     p_mono_add_internal_call("RimDroid.VirtualPad::GetStatePointer", (const void*)pad_get_state_pointer);
     p_mono_add_internal_call("RimDroid.VirtualKeyboardMouse::Take", (const void*)kbm_take);
     p_mono_add_internal_call("RimDroid.Bridge::GetGameStatePointer", (const void*)game_get_state_pointer);

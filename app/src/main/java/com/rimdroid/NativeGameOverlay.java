@@ -82,6 +82,8 @@ public class NativeGameOverlay extends FrameLayout
             InstanceSettings is = new InstanceSettings(instanceName);
             dragPanEnabled = is.isDragPan();
             boxAspect = NativeEngine.boxAspect(is);
+            int[] rs = NativeEngine.renderSize(context, is);
+            renderW = rs != null ? rs[0] : 0;
         }
 
         InputSink.setBackend(this);
@@ -298,6 +300,113 @@ public class NativeGameOverlay extends FrameLayout
 
     // ------------------------------------------------------------------ touches on the bare map
 
+    // ---- one-finger building (as ClrActivity's on RimWorld 1.7; 2026-12-03) ----
+    // RimWorld places a single building on mouse down and shows its ghost only while the pointer
+    // hovers with no button. While one is selected (NativeInput.placingMode() 1) a sliding finger moves
+    // the ghost, a tap on the ghost's cell places it, a tap elsewhere on the map moves the ghost there,
+    // and a tap on the screen's edges (menus, the gizmo bar) is a plain click. Walls, conduits, floors
+    // and zones (placingMode() 2) drag with the left button instead of panning the map.
+    private int renderW;                 // the player's render width (0 = the box's own), for cell sizes
+    private int placeMode, previewCell = -1;
+    private boolean hovering, hasPreview, placeDragging;
+    private float previewX, previewY;
+
+    private int bx(float x) { return gameX(x) - boxLeft; }
+    private int by(float y) { return gameY(y) - boxTop; }
+
+    /** A tap on the screen's edges while placing: the menus and the gizmo bar, not the map. */
+    private boolean isEdgeTap(float x, float y) {
+        if (boxW <= 0 || boxH <= 0) return false;
+        float rx = x - boxLeft, ry = y - boxTop;
+        return ry >= boxH * 0.72f || rx <= boxW * 0.32f || ry <= boxH * 0.08f;
+    }
+
+    /** One map cell in view pixels, from placingMode()'s packed cell size (game pixels). */
+    private float cellViewPx(int raw) {
+        int gamePx = (raw >>> 2) & 0xFF;
+        float d = getResources().getDisplayMetrics().density;
+        if (gamePx <= 0) return 16 * d;
+        return renderW > 0 ? gamePx * (float) boxW / renderW : gamePx;
+    }
+
+    /** Remembers the ghost's cell; read again a frame later, once the game has seen the pointer move. */
+    private void latchPreviewCell() {
+        int raw = com.rimdroid.game.NativeInput.placingMode();
+        if ((raw & 3) == 1) previewCell = raw >>> 10;
+        ui.postDelayed(() -> {
+            int r = com.rimdroid.game.NativeInput.placingMode();
+            if (hasPreview && (r & 3) == 1) previewCell = r >>> 10;
+        }, 40);
+    }
+
+    /** A left click at (x, y); with restorePreview the pointer goes back over the ghost afterwards
+     *  (a tap on the Rotate gizmo must not lose it). */
+    private void placeClick(float x, float y, boolean restorePreview) {
+        final float px = previewX, py = previewY;
+        click(1, gameX(x), gameY(y));
+        if (restorePreview)
+            ui.postDelayed(() -> {
+                if ((com.rimdroid.game.NativeInput.placingMode() & 3) == 1) touch(bx(px), by(py));
+            }, 90);
+    }
+
+    /** Placing on DOWN: the ghost jumps to the finger (not on the edges, where the menus are). */
+    private void placingDown(float x, float y) {
+        placeMode = com.rimdroid.game.NativeInput.placingMode() & 3;
+        hovering = false;
+        placeDragging = false;
+        if (placeMode != 1) { hasPreview = false; previewCell = -1; }
+        if (placeMode == 1 && !isEdgeTap(x, y)) touch(bx(x), by(y));
+    }
+
+    /** Placing on MOVE; true when it took the move (no panning then). */
+    private boolean placingMove(MotionEvent e) {
+        if (placeMode == 0 || longPressFired) return false;
+        float d = getResources().getDisplayMetrics().density;
+        float x = e.getX(), y = e.getY();
+        boolean moved = Math.hypot(x - tapDownX, y - tapDownY) > 6 * d;
+        if (placeMode == 1) {
+            if (!hovering && moved) { ui.removeCallbacks(longPressRunnable); hovering = true; tapMoved = true; }
+            if (hovering) { previewX = x; previewY = y; hasPreview = true; touch(bx(x), by(y)); }
+            return true;
+        }
+        if (!placeDragging && moved) {                          // a wall / floor / zone: drag it
+            ui.removeCallbacks(longPressRunnable);
+            tapMoved = true;
+            placeDragging = true;
+            touch(bx(tapDownX), by(tapDownY));
+            button(1, true, bx(tapDownX), by(tapDownY));
+        }
+        if (placeDragging) touch(bx(x), by(y));
+        return true;
+    }
+
+    /** Placing on UP; true when it handled the gesture. */
+    private boolean placingUp(MotionEvent e) {
+        if (placeMode == 0 || longPressFired) return false;
+        float x = e.getX(), y = e.getY();
+        if (placeMode == 2) {
+            if (!placeDragging) return false;                   // a plain tap: the usual click
+            button(1, false, bx(x), by(y));
+            placeDragging = false;
+            return true;
+        }
+        if (hovering) { latchPreviewCell(); return true; }      // the ghost stays where the finger left it
+        int raw = com.rimdroid.game.NativeInput.placingMode();
+        if (isEdgeTap(tapDownX, tapDownY)) {
+            placeClick(tapDownX, tapDownY, hasPreview);
+        } else if (hasPreview && previewCell >= 0 && (raw >>> 10) == previewCell
+                && Math.hypot(tapDownX - previewX, tapDownY - previewY) <= cellViewPx(raw) * 0.65f) {
+            hasPreview = false; previewCell = -1;
+            placeClick(previewX, previewY, false);              // a tap on the ghost places it
+        } else {
+            previewX = tapDownX; previewY = tapDownY; hasPreview = true;   // elsewhere: the ghost moves there
+            touch(bx(tapDownX), by(tapDownY));
+            latchPreviewCell();
+        }
+        return true;
+    }
+
     // As GameActivity: a quick tap is a left click, a finger held still a right click, a one-finger
     // drag pans the camera (held arrow keys; the world follows the finger), a pinch is the wheel.
     private static final long LONG_PRESS_MS = 350;
@@ -408,9 +517,11 @@ public class NativeGameOverlay extends FrameLayout
                 tapMoved = false; longPressFired = false; panGestureOwned = true;
                 ui.removeCallbacks(longPressRunnable);
                 ui.postDelayed(longPressRunnable, LONG_PRESS_MS);
+                placingDown(e.getX(), e.getY());
                 return true;
             case MotionEvent.ACTION_MOVE: {
                 if (!panGestureOwned) return true;   // a MOVE leaked from an on-screen button: never pan
+                if (placingMove(e)) return true;     // building: the ghost or a drag, not the camera
                 float dx = e.getX() - tapDownX, dy = e.getY() - tapDownY;
                 if (Math.abs(dx) + Math.abs(dy) > 22 * d) {
                     if (!tapMoved) ui.removeCallbacks(longPressRunnable);   // a drag, not a long press
@@ -432,6 +543,8 @@ public class NativeGameOverlay extends FrameLayout
             case MotionEvent.ACTION_UP:
                 releasePan();
                 ui.removeCallbacks(longPressRunnable);
+                if (panGestureOwned && !scaling && placingUp(e)) { panGestureOwned = false; placeMode = 0; return true; }
+                placeMode = 0;
                 if (panGestureOwned && !tapMoved && !scaling && !longPressFired
                         && System.currentTimeMillis() - tapDownT < 250)
                     click(1, gameX(e.getX()), gameY(e.getY()));
@@ -440,6 +553,8 @@ public class NativeGameOverlay extends FrameLayout
             case MotionEvent.ACTION_CANCEL:
                 releasePan();
                 ui.removeCallbacks(longPressRunnable);
+                if (placeDragging) { button(1, false, bx(e.getX()), by(e.getY())); placeDragging = false; }
+                placeMode = 0;
                 panGestureOwned = false;
                 return true;
         }

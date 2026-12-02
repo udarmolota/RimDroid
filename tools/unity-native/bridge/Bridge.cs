@@ -111,6 +111,7 @@ namespace RimDroid
                 // Read exactly once per rendered frame. Never carry unhandled input into another UI.
                 pending = TakeScroll(out mouseX, out mouseY);
                 frame = Time.frameCount;
+                Placing.Poll(gameAssembly);   // one-finger building (Placing.cs)
                 if (Time.realtimeSinceStartup >= nextHarmonyCheck)
                 {
                     nextHarmonyCheck = Time.realtimeSinceStartup + 1f;

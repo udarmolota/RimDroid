@@ -58,7 +58,12 @@ public class ModsFragment extends Fragment {
     private final List<GameInstance> instances = new ArrayList<>();
     private final List<Object> rows = new ArrayList<>();   // String = section header, Row = a mod
     private boolean editable;
-    private View btnSort, btnEnableAll, btnDisableAll, btnCopy;
+    private View btnSort, btnEnableAll, btnDisableAll, btnCopy, btnCheckUpdates;
+    /** The update check's answers and the ones being asked, by mod folder (mods.ModUpdates). */
+    private final java.util.Map<File, com.rimdroid.mods.ModUpdates.Status> updates = new java.util.HashMap<>();
+    private final java.util.Set<File> checking = new java.util.HashSet<>();
+    /** Workshop IDs of the installed mods, read once per refresh (0 = none). */
+    private final java.util.Map<File, Long> workshopIds = new java.util.HashMap<>();
     /** Dragging changes only the screen; true until the new order is written on release. */
     private boolean dragged;
     private androidx.recyclerview.widget.ItemTouchHelper dragHelper;
@@ -121,6 +126,105 @@ public class ModsFragment extends Fragment {
         btnDisableAll.setOnClickListener(x -> disableAllShown());
         btnCopy = v.findViewById(R.id.btn_mods_copy);
         btnCopy.setOnClickListener(x -> chooseCopyTarget());
+        btnCheckUpdates = v.findViewById(R.id.btn_mods_check_updates);
+        btnCheckUpdates.setOnClickListener(x -> checkAllUpdates());
+    }
+
+    // ---- Workshop updates (mods.ModUpdates) ---------------------------------
+
+    /** The installed Workshop mods of the current instance (not Core / DLC, with an ID). */
+    private List<ModList.Mod> workshopMods() {
+        List<ModList.Mod> out = new ArrayList<>();
+        for (Object o : rows) {
+            if (!(o instanceof Row)) continue;
+            ModList.Mod m = ((Row) o).mod;
+            Long id = m != null ? workshopIds.get(m.folder) : null;
+            if (m != null && !m.official && id != null && id != 0) out.add(m);
+        }
+        return out;
+    }
+
+    private void checkAllUpdates() {
+        List<ModList.Mod> mods = workshopMods();
+        if (mods.isEmpty()) { Toast.makeText(requireContext(), R.string.mods_update_none_checkable, Toast.LENGTH_SHORT).show(); return; }
+        checkUpdates(mods, true);
+    }
+
+    /** Asks Steam about these mods off the UI thread; {@code summary}: then say how many have updates. */
+    private void checkUpdates(List<ModList.Mod> mods, boolean summary) {
+        List<File> dirs = new ArrayList<>();
+        for (ModList.Mod m : mods) dirs.add(m.folder);
+        checking.addAll(dirs);
+        adapter.notifyDataSetChanged();
+        android.content.Context app = requireContext().getApplicationContext();
+        new Thread(() -> {
+            java.util.Map<File, com.rimdroid.mods.ModUpdates.Status> result = com.rimdroid.mods.ModUpdates.check(dirs);
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                checking.removeAll(dirs);
+                updates.putAll(result);
+                if (!isAdded()) return;
+                adapter.notifyDataSetChanged();
+                List<ModList.Mod> outdated = new ArrayList<>();
+                boolean unknown = false;
+                for (ModList.Mod m : mods) {
+                    com.rimdroid.mods.ModUpdates.Status st = result.get(m.folder);
+                    if (st == com.rimdroid.mods.ModUpdates.Status.UPDATE) outdated.add(m);
+                    else if (st != com.rimdroid.mods.ModUpdates.Status.CURRENT) unknown = true;
+                }
+                if (summary) {
+                    if (outdated.isEmpty()) {
+                        Toast.makeText(app, unknown ? R.string.mods_update_failed : R.string.mods_update_all_current,
+                                Toast.LENGTH_LONG).show();
+                    } else {
+                        offerUpdates(outdated);
+                    }
+                } else if (mods.size() == 1) {
+                    com.rimdroid.mods.ModUpdates.Status st = result.get(mods.get(0).folder);
+                    Toast.makeText(app, st == com.rimdroid.mods.ModUpdates.Status.UPDATE ? R.string.mods_update_available_one
+                            : st == com.rimdroid.mods.ModUpdates.Status.CURRENT ? R.string.mods_update_current_one
+                            : R.string.mods_update_failed, Toast.LENGTH_SHORT).show();
+                }
+            });
+        }, "rd-mod-updates").start();
+    }
+
+    /** "N mods have updates: download them?" and then the usual Workshop download into this instance. */
+    private void offerUpdates(List<ModList.Mod> outdated) {
+        StringBuilder names = new StringBuilder();
+        for (ModList.Mod m : outdated) names.append("• ").append(m.name).append('\n');
+        new MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_RimDroid_ButtonDialog)
+                .setTitle(getString(R.string.mods_update_found, outdated.size()))
+                .setMessage(names.toString().trim())
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.mods_update_download, (d, w) -> downloadUpdates(outdated))
+                .show();
+    }
+
+    private void downloadUpdates(List<ModList.Mod> mods) {
+        GameInstance gi = current();
+        if (gi == null) return;
+        if (!editable) { Toast.makeText(requireContext(), R.string.mods_game_running, Toast.LENGTH_LONG).show(); return; }
+        if (com.rimdroid.SteamDownloadState.get().isDownloading()) {
+            Toast.makeText(requireContext(), R.string.workshop_download_busy, Toast.LENGTH_LONG).show();
+            return;
+        }
+        List<String> ids = new ArrayList<>(), names = new ArrayList<>();
+        for (ModList.Mod m : mods) {
+            Long id = workshopIds.get(m.folder);
+            if (id == null || id == 0) continue;
+            ids.add(String.valueOf(id));
+            names.add(m.name);
+            updates.remove(m.folder);   // asked again after the install
+        }
+        Bundle args = new Bundle();
+        args.putString(DownloadFragment.ARG_MOD_IDS, String.join(" ", ids));
+        args.putString(DownloadFragment.ARG_INSTALL_INSTANCE, gi.getName());
+        args.putStringArray(DownloadFragment.ARG_INSTALL_NAMES, names.toArray(new String[0]));
+        args.putStringArray(DownloadFragment.ARG_INSTALL_MANUAL, new String[0]);
+        // No packages to switch on: an update keeps each mod on or off as it was.
+        args.putStringArray(DownloadFragment.ARG_INSTALL_PACKAGES, new String[0]);
+        View root = getView();
+        if (root != null) Navigation.findNavController(root).navigate(R.id.action_download_game, args);
     }
 
     @Override
@@ -168,6 +272,9 @@ public class ModsFragment extends Fragment {
         btnEnableAll.setEnabled(editable);
         btnDisableAll.setEnabled(editable);
         btnCopy.setEnabled(!running);
+        workshopIds.clear();
+        for (ModList.Mod m : mods) if (!m.official) workshopIds.put(m.folder, com.rimdroid.mods.ModUpdates.workshopId(m.folder));
+        btnCheckUpdates.setEnabled(true);
 
         String q = etSearch.getText().toString().trim().toLowerCase(Locale.ROOT);
         Map<String, ModList.Mod> byId = ModList.byId(mods);
@@ -730,6 +837,28 @@ public class ModsFragment extends Fragment {
             sw.setChecked(r.active);
             sw.setEnabled(editable && (r.mod == null || r.mod.canDisable() || !r.active));
             sw.setOnCheckedChangeListener((b, on) -> toggle(r, on));
+
+            ImageButton upd = v.findViewById(R.id.btn_mod_update);
+            Long wid = r.mod != null && !r.mod.official ? workshopIds.get(r.mod.folder) : null;
+            if (wid == null || wid == 0) {
+                upd.setVisibility(View.GONE);
+            } else {
+                upd.setVisibility(View.VISIBLE);
+                com.rimdroid.mods.ModUpdates.Status st = updates.get(r.mod.folder);
+                boolean busy = checking.contains(r.mod.folder);
+                upd.setImageTintList(st == com.rimdroid.mods.ModUpdates.Status.UPDATE
+                        ? android.content.res.ColorStateList.valueOf(0xFF4CAF50) : null);   // green: an update
+                upd.setAlpha(busy ? 0.3f : st == com.rimdroid.mods.ModUpdates.Status.CURRENT ? 0.45f : 1f);
+                upd.setEnabled(!busy);
+                ModList.Mod mod = r.mod;
+                upd.setOnClickListener(x -> {
+                    if (updates.get(mod.folder) == com.rimdroid.mods.ModUpdates.Status.UPDATE) {
+                        offerUpdates(java.util.Collections.singletonList(mod));
+                    } else {
+                        checkUpdates(java.util.Collections.singletonList(mod), false);
+                    }
+                });
+            }
 
             boolean deletable = r.mod != null && r.mod.canDelete();
             del.setVisibility(deletable ? View.VISIBLE : View.INVISIBLE);

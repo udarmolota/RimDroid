@@ -116,6 +116,8 @@ public final class ModImporter {
                         }
                     }
                 }
+                // Which Workshop version this is, and when it came: the mods screen's update check.
+                com.rimdroid.mods.ModUpdates.writeMarker(destDir, zf.getComment());
                 r.imported.add(destName);
             }
 

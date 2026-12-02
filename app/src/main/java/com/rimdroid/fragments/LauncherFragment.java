@@ -286,6 +286,13 @@ public class LauncherFragment extends Fragment {
         // Updating in place is for RimWorld 1.7 only (InstanceUpdater).
         pm.getMenu().findItem(R.id.action_instance_update)
                 .setVisible(com.rimdroid.InstanceUpdater.canUpdate(new File(gi.getGamePath())));
+        // Delete is destructive: its title in the theme's error red, as a warning.
+        android.view.MenuItem del = pm.getMenu().findItem(R.id.action_instance_delete);
+        android.text.SpannableString delTitle = new android.text.SpannableString(del.getTitle());
+        delTitle.setSpan(new android.text.style.ForegroundColorSpan(
+                        androidx.core.content.ContextCompat.getColor(requireContext(), R.color.md_theme_error)),
+                0, delTitle.length(), 0);
+        del.setTitle(delTitle);
         pm.setOnMenuItemClickListener(item -> {
             int id = item.getItemId();
             if (id == R.id.action_instance_storage)  { openInstanceStorage(gi); return true; }

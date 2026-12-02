@@ -221,11 +221,19 @@ final class DotnetPatcher {
             byte[] granted = AccessChecks.grant(b);
             byte[] inner = AccessChecks.grantEmbedded(granted != null ? granted : b);   // assemblies inside it
             if (inner != null) granted = inner;
+            // [InjectedField] accessors get bodies (AccessChecks.injectFields): stock .NET cannot inject.
+            byte[] injected = AccessChecks.injectFields(granted != null ? granted : b);
+            if (injected != null) granted = injected;
+            // Mono-only Array.UnsafeLoad / JitHelpers onto the hooks (AccessChecks.monoCompat).
+            byte[] mono = AccessChecks.monoCompat(granted != null ? granted : b);
+            if (mono != null) granted = mono;
             if (changed > 0 || granted != null) {
                 Files.write(f.toPath(), granted != null ? granted : b);
                 Log.i(TAG, f.getPath() + ": " + changed + " static readonly fields made writable"
                         + (granted != null ? "; may reach the game's private members" : "")
-                        + (inner != null ? " (embedded assemblies too)" : ""));
+                        + (inner != null ? " (embedded assemblies too)" : "")
+                        + (injected != null ? "; injected-field accessors given bodies" : "")
+                        + (mono != null ? "; Mono-only runtime members redirected to the hooks" : ""));
             }
             return true;
         } catch (Exception e) {

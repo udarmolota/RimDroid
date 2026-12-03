@@ -247,8 +247,16 @@ public class InputControlsView extends View {
             if (b == Binding.TOGGLE_CONTROLS) {
                 // A tap hides/shows the controls (on release now); held EDIT_HOLD_MS it starts
                 // moving them right in the game (see startInGameEdit).
-                if (pressed) { toggleHoldFired = false; ui.postDelayed(toggleHold, EDIT_HOLD_MS); }
-                else { ui.removeCallbacks(toggleHold); if (!toggleHoldFired) toggleControlsHidden(); }
+                if (pressed) { toggleArmed = true; toggleHoldFired = false; ui.postDelayed(toggleHold, EDIT_HOLD_MS); }
+                else {
+                    ui.removeCallbacks(toggleHold);
+                    // Disarm before toggling: toggleControlsHidden() -> resetAll() releases this same
+                    // button again, and that nested release must not toggle a second time (it used to
+                    // recurse until StackOverflowError on every short tap).
+                    boolean tap = toggleArmed && !toggleHoldFired;
+                    toggleArmed = false;
+                    if (tap) toggleControlsHidden();
+                }
             } else if (pressed && b == Binding.TOGGLE_KEYBOARD) {
                 if (getContext() instanceof GameActivity) ((GameActivity) getContext()).toggleSoftKeyboard();
                 else InputSink.toggleKeyboard();   // the native engine's overlay
@@ -367,7 +375,7 @@ public class InputControlsView extends View {
     // game gets no touches meanwhile. Holding V again (or leaving the game) ends it and saves the
     // layout. Only moving here; size, opacity and actions stay in the launcher's editor.
     private static final long EDIT_HOLD_MS = 600;
-    private boolean inGameEdit, toggleHoldFired;
+    private boolean inGameEdit, toggleHoldFired, toggleArmed;
     private final Runnable toggleHold = () -> { toggleHoldFired = true; startInGameEdit(); };
     private final Runnable inGameEditHold = this::endInGameEdit;
     private final android.graphics.Paint bannerPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);

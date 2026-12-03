@@ -28,6 +28,7 @@ import com.rimdroid.InstanceShortcuts;
 import com.rimdroid.R;
 import com.rimdroid.game.GameInstance;
 import com.rimdroid.game.GameInstanceManager;
+import com.rimdroid.mods.DependencyClosure;
 import com.rimdroid.mods.ModList;
 
 import java.io.File;
@@ -428,9 +429,15 @@ public class ModsFragment extends Fragment {
         MaterialAlertDialogBuilder b = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.mods_sort_title)
                 .setMessage(sb.toString());
+        // Unmet dependencies have two ways out: install what is missing, or switch off what needs it.
+        // The second takes the negative slot; the dialog still closes with Back or a tap outside.
+        boolean unmet = editable && (!r.missing.isEmpty() || !r.inactive.isEmpty());
+        if (unmet) {
+            b.setNegativeButton(R.string.mods_disable_dependents, (d, w) -> disableDependents());
+        }
         if (r.moved > 0) {
-            b.setNegativeButton(android.R.string.cancel, null)
-             .setPositiveButton(R.string.mods_sort_apply, (d, w) -> {
+            if (!unmet) b.setNegativeButton(android.R.string.cancel, null);
+            b.setPositiveButton(R.string.mods_sort_apply, (d, w) -> {
                  if (!ModList.writeOrder(dir, r.order))
                      Toast.makeText(requireContext(), R.string.mods_switch_failed, Toast.LENGTH_SHORT).show();
                  refresh();
@@ -438,11 +445,50 @@ public class ModsFragment extends Fragment {
         } else {
             b.setPositiveButton(android.R.string.ok, null);
         }
-        if (editable && hasWorkshopId(r.missing)) {
-            String instance = gi.getName();
-            b.setNeutralButton(R.string.mods_install_missing, (d, w) -> installMissing(instance, r.missing));
+        if (editable) {
+            DependencyClosure.Result c = DependencyClosure.of(order, byId);
+            boolean download = hasWorkshopId(c.missing);
+            if (download || !c.enable.isEmpty()) {
+                String instance = gi.getName();
+                b.setNeutralButton(download ? R.string.mods_install_missing : R.string.mods_enable_missing,
+                        (d, w) -> installMissing(instance, dir, c));
+            }
         }
         b.show();
+    }
+
+    /**
+     * Switch off every active mod that needs a mod which is not on, then the ones needing those, and
+     * so on (the list's {@link com.rimdroid.mods.DependencyKernel}), after the player confirms the list.
+     * The rest keep their order; Sort opens again to show what is left to do.
+     */
+    private void disableDependents() {
+        GameInstance gi = current();
+        if (gi == null || !editable) return;
+        File dir = new File(gi.getGamePath());
+        List<String> order = ModList.activeOrder(dir);
+        if (order == null) return;
+        Map<String, ModList.Mod> byId = ModList.byId(ModList.installed(dir));
+        com.rimdroid.mods.DependencyKernel.Result k = com.rimdroid.mods.DependencyKernel.of(order, byId);
+        if (k.dropped.isEmpty()) return;
+        StringBuilder sb = new StringBuilder();
+        for (String id : k.dropped) {
+            ModList.Mod m = byId.get(id);
+            sb.append("\n• ").append(m != null ? m.name : id);
+        }
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.mods_disable_dependents)
+                .setMessage(getString(R.string.mods_disable_dependents_confirm, sb.toString()))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.mods_disable_dependents_apply, (d, w) -> {
+                    if (!ModList.writeOrder(dir, k.kept)) {
+                        Toast.makeText(requireContext(), R.string.mods_switch_failed, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    refresh();
+                    sort();
+                })
+                .show();
     }
 
     private static boolean hasWorkshopId(List<ModList.Dependency> deps) {
@@ -456,15 +502,30 @@ public class ModsFragment extends Fragment {
     }
 
     /**
-     * Download the missing dependencies that have a Workshop ID and install them into the instance
-     * (the download screen does both, the same way as the Workshop queue) and switch them on. DLCs and dependencies
-     * without an ID are listed in the final report for the player to get by hand.
+     * Close the list's dependencies ({@link com.rimdroid.mods.DependencyClosure}): switch on the needed
+     * mods that are installed but off, then download the missing ones that have a Workshop ID and install
+     * them into the instance (the download screen does both, the same way as the Workshop queue) and switch
+     * them on. DLCs and dependencies without an ID are listed in the final report for the player to get by
+     * hand. With nothing to download, Sort opens again to put the switched-on mods in place.
      */
-    private void installMissing(String instance, List<ModList.Dependency> missing) {
-        if (com.rimdroid.SteamDownloadState.get().isDownloading()) {
+    private void installMissing(String instance, File dir, com.rimdroid.mods.DependencyClosure.Result closure) {
+        boolean download = hasWorkshopId(closure.missing);
+        if (download && com.rimdroid.SteamDownloadState.get().isDownloading()) {
             Toast.makeText(requireContext(), R.string.workshop_download_busy, Toast.LENGTH_LONG).show();
             return;
         }
+        if (!closure.enable.isEmpty()) {
+            List<String> order = ModList.activeOrder(dir);
+            if (order == null) return;
+            for (String id : closure.enable) if (!order.contains(id)) order.add(id);
+            if (!ModList.writeOrder(dir, order)) {
+                Toast.makeText(requireContext(), R.string.mods_switch_failed, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            refresh();
+        }
+        if (!download) { sort(); return; }
+        List<ModList.Dependency> missing = closure.missing;
         List<String> ids = new ArrayList<>(), names = new ArrayList<>(), manual = new ArrayList<>(),
                 packages = new ArrayList<>();
         for (ModList.Dependency d : missing) {

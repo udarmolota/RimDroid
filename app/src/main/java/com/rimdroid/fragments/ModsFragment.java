@@ -51,6 +51,9 @@ import java.util.Set;
  */
 public class ModsFragment extends Fragment {
 
+    /** Optional: the name of the instance to show at once (otherwise the player picks one). */
+    public static final String ARG_INSTANCE = "instance";
+
     private Spinner spInstance;
     private TextView tvRunning, tvNoConfig, tvEmpty;
     private EditText etSearch;
@@ -107,6 +110,12 @@ public class ModsFragment extends Fragment {
         ArrayAdapter<String> a = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_item, names);
         a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spInstance.setAdapter(a);
+        // Opened for one instance (the "Mods" button of an install report): that one is picked.
+        String wanted = getArguments() == null ? null : getArguments().getString(ARG_INSTANCE);
+        if (wanted != null && savedInstanceState == null) {
+            int at = names.indexOf(wanted);
+            if (at >= 0) spInstance.setSelection(at);
+        }
         spInstance.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(AdapterView<?> p, View view, int pos, long id) { refresh(); }
             @Override public void onNothingSelected(AdapterView<?> p) {}

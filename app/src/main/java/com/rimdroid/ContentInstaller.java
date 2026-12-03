@@ -206,13 +206,33 @@ public final class ContentInstaller {
                 String note = extras == null ? null : extras.note();
                 if (note != null && !note.isEmpty()) msg += "\n\n" + note;
                 if (extras != null) extras.beforeReport();
-                new MaterialAlertDialogBuilder(act)
+                MaterialAlertDialogBuilder report = new MaterialAlertDialogBuilder(act, R.style.ThemeOverlay_RimDroid_ButtonDialog)
                         .setTitle(totalFiles > 1 ? "Installation Complete" : "Install mod / DLC")
                         .setMessage(msg)
-                        .setPositiveButton("OK", null)
-                        .show();
+                        .setPositiveButton("OK", null);
+                // Something went in: "Mods" opens this instance's mod list, unless it is already open
+                // (a download started from the Mods screen goes back there before this report).
+                androidx.navigation.NavController nav = launcherNav(act);
+                if (!allImported.isEmpty() && nav != null && nav.getCurrentDestination() != null
+                        && nav.getCurrentDestination().getId() != R.id.mods_fragment) {
+                    String name = instance.getName();
+                    report.setNeutralButton(R.string.nav_mods, (d, w) -> {
+                        android.os.Bundle args = new android.os.Bundle();
+                        args.putString(com.rimdroid.fragments.ModsFragment.ARG_INSTANCE, name);
+                        try { nav.navigate(R.id.mods_fragment, args); }
+                        catch (RuntimeException ignored) { /* the launcher went away meanwhile */ }
+                    });
+                }
+                report.show();
             });
         }, "rd-content-install").start();
+    }
+
+    /** The launcher's navigation, or null outside it (the report then has only OK). */
+    private static androidx.navigation.NavController launcherNav(Activity act) {
+        if (!(act instanceof LauncherActivity) || act.isFinishing()) return null;
+        try { return androidx.navigation.Navigation.findNavController(act, R.id.nav_host_fragment); }
+        catch (RuntimeException e) { return null; }
     }
 
     /** One "\n• item" line per item. */

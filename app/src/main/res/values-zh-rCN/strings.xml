@@ -378,7 +378,7 @@
     <string name="vk_compat_off">关闭</string>
     <string name="vk_compat_hint">如果画面在标志或菜单处卡住而游戏仍在运行，请开启。画面相同，只是 Unity 构建每一帧的方式不同。下次启动生效。</string>
     <string name="release_notes_title">v%1$s 更新内容</string>
-    <string name="release_notes_body"><b>– 单指建造（RimWorld 1.7）</b>\n选择建筑，滑动手指移动虚影，点击同一格即可放置。墙、管线、地板和区域可以用单指拖动。感谢 Wishing-Qi！\n\n<b>– 双指移动地图</b>\n所有引擎都可以用双指移动地图，捏合仍然缩放。\n\n<b>– 与 RimDroid 兼容的最新构建</b>\n游戏 → RimWorld 1.7：默认勾选，下载确认能在 RimDroid 中运行的构建。取消勾选则下载 Steam 上最新的构建。\n\n<b>– 修复</b>\n最新的 Harmony 可在 1.7 上使用。在 Mali GPU 上，大量模组不再在主菜单前卡住。离开应用时创意工坊不再关闭。底部栏下方不再有空隙。开始拖动时地图不再跳动。\n\n<i>更新前请备份存档：底部栏 → 导入 → 存档 → 导出。</i></string>
+    <string name="release_notes_body"><b>– RimWorld 1.7.5026 可以运行</b>\n5013 及更新的版本又能启动了。1.7 上更多模组可用，包括 Adaptive Storage。\n\n<b>– 模组更新</b>\n模组界面：圆形箭头检查单个模组，顶部按钮一次检查全部。变绿 = 有更新。\n\n<b>– 1.6 单指建造</b>\n与 1.7 相同，用于原生引擎。\n\n<b>– 在游戏中移动按钮</b>\n按住眼睛按钮（V），拖动，再按住一次结束。新增：触控板和滚动条。\n\n<b>– 安全启动</b>\n实例卡片 → ⋮ → 安全启动：不加载你的模组运行游戏，用来区分启动器问题和模组问题。\n\n<i>更新前请备份存档：底部栏 → 导入 → 存档 → 导出。</i></string>
     <string name="nav_mods">模组</string>
     <string name="mods_active">已启用（%1$d）— 按加载顺序</string>
     <string name="mods_inactive">未启用（%1$d）</string>

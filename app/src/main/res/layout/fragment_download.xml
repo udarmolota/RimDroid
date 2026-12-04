@@ -128,8 +128,8 @@
                 android:textAppearance="?attr/textAppearanceBodySmall"
                 android:layout_marginTop="4dp"
                 android:visibility="gone" />
-            <!-- On: the latest 1.7 build known to work in RimDroid; off: Steam's newest. On by default while
-                 Steam's newest (1.7.5013, 2026-11-19) does not run in RimDroid. -->
+            <!-- On: the latest 1.7 build known to work in RimDroid; off: Steam's newest. Never shown since
+                 1.7 left beta (2026-12-03): DownloadFragment no longer reveals it, so it stays off. -->
             <CheckBox
                 android:id="@+id/cb_dl_17_known_good"
                 android:layout_width="wrap_content"

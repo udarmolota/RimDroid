@@ -84,8 +84,9 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
     /** Target game version. 1.6 pins the manifest above. 1.7 takes the newest build of
      *  {@link #RIMWORLD_1_7_BRANCH}, game and DLC alike. */
     public enum Version { V1_6, V1_7 }
-    /** Where RimWorld 1.7 comes from: the beta branch until Ludeon releases 1.7 as stable, then "public". */
-    private static final String RIMWORLD_1_7_BRANCH = BETA_BRANCH;
+    /** Where RimWorld 1.7 comes from: Steam's main branch since Ludeon released 1.7 there (2026-12-03,
+     *  build 27117547, 1.7.5028). The beta branch would later carry the next test builds. */
+    private static final String RIMWORLD_1_7_BRANCH = "public";
     // RimWorld 1.7: the newest build known to work in RimDroid, downloaded when the player asks for it
     // (a fresh Ludeon build may not run in the port yet; Steam's newest stays the default). Read from
     // KNOWN_GOOD_URL (one line to change on GitHub when a newer build is verified, no app release);

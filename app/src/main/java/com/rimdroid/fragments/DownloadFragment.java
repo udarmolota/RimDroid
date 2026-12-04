@@ -149,7 +149,6 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
         if (!com.rimdroid.game.DotnetEngine.isAvailable(appCtx)) rb17.setVisibility(View.GONE);
         rgVersion.setOnCheckedChangeListener((group, checkedId) -> {
             note17.setVisibility(checkedId == R.id.rb_dl_17 ? View.VISIBLE : View.GONE);
-            cbKnownGood17.setVisibility(checkedId == R.id.rb_dl_17 ? View.VISIBLE : View.GONE);
         });
         // The branch checkbox belongs to a manifest number: shown once one is typed.
         etManifest.addTextChangedListener(new android.text.TextWatcher() {
@@ -215,7 +214,9 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
 
         SteamDownloadState st = SteamDownloadState.get();
         SteamDownloadSpike dl = new SteamDownloadSpike(text(etUser), etPass.getText().toString(),
-                manifestId, cbUnstable.isChecked(), selectedVersion(), st).knownGoodBuild(cbKnownGood17.isChecked());
+                manifestId, cbUnstable.isChecked(), selectedVersion(), st).knownGoodBuild(
+                        // Hidden since 1.7's release (the main branch is the tested build): off then.
+                        cbKnownGood17.getVisibility() == View.VISIBLE && cbKnownGood17.isChecked());
         st.begin(appCtx, null);          // the instance (and its driver) comes later, from the zip
         st.setActive(dl);
         beginUi();

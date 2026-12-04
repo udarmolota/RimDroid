@@ -8,7 +8,16 @@
 // RimDroid's patcher (app: game/AccessChecks.monoCompat) points a mod's TypeRef to
 // System.Runtime.CompilerServices.JitHelpers at this assembly, and moves its MemberRefs to
 // System.Array.UnsafeLoad / UnsafeStore onto that same type. The bodies are the game's runtime's.
+//
+// The same mod publicizes Mono corlib's internal System.Runtime.CompilerServices.Unsafe, so its
+// TypeRef names mscorlib, and the .NET mscorlib facade does not forward that type: storing an item
+// threw TypeLoadException and the items in its storage went invisible (2026-12-04). The patcher
+// points that TypeRef here too, and this forwarder sends it on to System.Runtime (Add, As, AsRef,
+// AddByteOffset, CopyBlock, InitBlockUnaligned have the same signatures as Mono's).
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+
+[assembly: TypeForwardedTo(typeof(Unsafe))]
 
 namespace System.Runtime.CompilerServices
 {

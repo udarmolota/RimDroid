@@ -802,7 +802,7 @@ final class AccessChecks {
     // Mono-only runtime members (RimWorld 1.7's own runtime keeps them; stock .NET does not)
     // =============================================================================================
 
-    static final String JIT_HELPERS = "JitHelpers", JIT_HELPERS_NS = "System.Runtime.CompilerServices";
+    static final String JIT_HELPERS = "JitHelpers", JIT_HELPERS_NS = "System.Runtime.CompilerServices", UNSAFE = "Unsafe";
 
     /**
      * Mods built against Mono's corlib call members the game's own runtime (WaylithClr) still has and
@@ -812,7 +812,11 @@ final class AccessChecks {
      * colony had no pawns (2026-12-02). The hooks define JitHelpers with all four
      * (tools/rimworld17/clrhooks/MonoCompat.cs): the mod's JitHelpers TypeRef gets the hooks as its
      * resolution scope (one is added when the mod has none), and the Array MemberRefs move onto it,
-     * names and signatures unchanged. In place when the TypeRef and the hooks' AssemblyRef exist,
+     * names and signatures unchanged. Its publicized {@code System.Runtime.CompilerServices.Unsafe}
+     * TypeRef (scope mscorlib; the .NET mscorlib facade does not forward it, so storing an item threw
+     * TypeLoadException and stored items went invisible, 2026-12-04) also gets the hooks as its scope:
+     * they forward Unsafe to System.Runtime, whose methods have the same signatures as Mono's.
+     * In place when the TypeRef and the hooks' AssemblyRef exist,
      * else the metadata is rebuilt as for {@link #grant}. Null when nothing changes.
      */
     static byte[] monoCompat(byte[] image) {
@@ -827,12 +831,14 @@ final class AccessChecks {
         parse();
         if (rows[0x01] == 0 || rows[0x0a] == 0 || rows[0x23] == 0) return null;
         int rs = width(RESOLUTION_SCOPE, 2, rows), mrp = width(MEMBER_REF_PARENT, 3, rows);
-        int array = 0, jit = 0;
+        int array = 0, jit = 0, unsafeRef = 0;
         for (int r = 1; r <= rows[0x01]; r++) {
             int o = start[0x01] + (r - 1) * size[0x01];
             String name = string(idx(o + rs, si)), ns = string(idx(o + rs + si, si));
             if (name.equals("Array") && ns.equals("System")) array = r;
             else if (name.equals(JIT_HELPERS) && ns.equals(JIT_HELPERS_NS)) jit = r;
+            else if (name.equals(UNSAFE) && ns.equals(JIT_HELPERS_NS)
+                    && (idx(o, rs) & 3) == 2 && "mscorlib".equals(assemblyRefName(idx(o, rs) >> 2))) unsafeRef = r;
         }
         List<Integer> refs = new ArrayList<>();
         if (array != 0) for (int m = 1; m <= rows[0x0a]; m++) {
@@ -844,9 +850,11 @@ final class AccessChecks {
         int hooks = 0;
         for (int r = 1; r <= rows[0x23]; r++) if (HOOKS.equals(assemblyRefName(r))) hooks = r;
         boolean jitDone = jit != 0 && hooks != 0 && idx(start[0x01] + (jit - 1) * size[0x01], rs) == (hooks << 2 | 2);
-        if (refs.isEmpty() && (jit == 0 || jitDone)) return null;
+        // A mscorlib-scoped Unsafe TypeRef is redirected on every run until it points at the hooks
+        // (the check above only matches mscorlib, so a redirected one is no longer found).
+        if (refs.isEmpty() && (jit == 0 || jitDone) && unsafeRef == 0) return null;
 
-        boolean newHooks = hooks == 0, newJit = jit == 0;
+        boolean newHooks = hooks == 0, newJit = jit == 0 && !refs.isEmpty();
         int hooksRow = newHooks ? rows[0x23] + 1 : hooks, jitRow = newJit ? rows[0x01] + 1 : jit;
         int[] newRows = rows.clone();
         if (newHooks) newRows[0x23]++;
@@ -856,7 +864,8 @@ final class AccessChecks {
 
         // The edits to existing rows, on a copy (in place when nothing is added).
         byte[] bb = b.clone();
-        if (!newJit) putIdx(bb, start[0x01] + (jit - 1) * size[0x01], rs, hooksRow << 2 | 2);
+        if (jit != 0) putIdx(bb, start[0x01] + (jit - 1) * size[0x01], rs, hooksRow << 2 | 2);
+        if (unsafeRef != 0) putIdx(bb, start[0x01] + (unsafeRef - 1) * size[0x01], rs, hooksRow << 2 | 2);
         for (int m : refs) putIdx(bb, start[0x0a] + (m - 1) * size[0x0a], mrp, jitRow << 3 | 1);
         if (!newHooks && !newJit) return bb;
 

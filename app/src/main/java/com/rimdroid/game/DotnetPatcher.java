@@ -93,13 +93,39 @@ final class DotnetPatcher {
             else if (type.equals("Directory") && name.equals("Exists")) dirExists.add(token);
             else if (type.equals("File") && name.equals("Exists")) fileExists.add(token);
         }
-        int count = 0;
+        int count = linuxChecks(b, isLinux, getLinux, isOsPlatform);
         for (int t : posixSignal)
             count += replace(b, call(t), new byte[] { 0x26, 0x26, 0x14, 0x00, 0x00 });   // pop; pop; ldnull
         for (int t : cancelKey)
             count += replace(b, call(t), new byte[] { 0x26, 0x00, 0x00, 0x00, 0x00 });   // pop
         if (!baseDir.isEmpty())
             for (int t : processPath) count += replace(b, call(t), call(baseDir.get(0)));
+        for (int dn : dirName) for (int fn : fileName) for (int ne : nullOrEmpty)
+            for (int de : dirExists) for (int fe : fileExists)
+                count += replace(b, resolveCaseInsensitiveHead(dn, fn, ne, de, fe, false),
+                        resolveCaseInsensitiveHead(dn, fn, ne, de, fe, true));
+        return count;
+    }
+
+    /** The Linux questions alone, for a mod's assembly; returns how many call sites changed. */
+    static int patchModLinuxChecks(byte[] b) {
+        Meta m = new Meta(b);
+        List<Integer> isLinux = new ArrayList<>(), getLinux = new ArrayList<>(), isOsPlatform = new ArrayList<>();
+        for (int row = 1; row <= m.memberRefs; row++) {
+            String type = m.memberRefParentTypeName(row), name = m.memberRefName(row);
+            if (type == null) continue;
+            int token = 0x0A000000 | row;
+            if (type.equals("OperatingSystem") && name.equals("IsLinux")) isLinux.add(token);
+            else if (type.equals("OSPlatform") && name.equals("get_Linux")) getLinux.add(token);
+            else if (type.equals("RuntimeInformation") && name.equals("IsOSPlatform")) isOsPlatform.add(token);
+        }
+        return linuxChecks(b, isLinux, getLinux, isOsPlatform);
+    }
+
+    /** "Linux?" answered true: IsLinux() and the IsOSPlatform(OSPlatform.Linux) pair. Windows/OSX stay false. */
+    private static int linuxChecks(byte[] b, List<Integer> isLinux, List<Integer> getLinux,
+                                   List<Integer> isOsPlatform) {
+        int count = 0;
         for (int t : isLinux) count += replace(b, call(t), trueOf(5));
         for (int g : getLinux)
             for (int p : isOsPlatform) {
@@ -108,10 +134,6 @@ final class DotnetPatcher {
                 System.arraycopy(call(p), 0, pair, 5, 5);
                 count += replace(b, pair, trueOf(10));
             }
-        for (int dn : dirName) for (int fn : fileName) for (int ne : nullOrEmpty)
-            for (int de : dirExists) for (int fe : fileExists)
-                count += replace(b, resolveCaseInsensitiveHead(dn, fn, ne, de, fe, false),
-                        resolveCaseInsensitiveHead(dn, fn, ne, de, fe, true));
         return count;
     }
 
@@ -217,6 +239,9 @@ final class DotnetPatcher {
     static boolean laxModAssembly(File f) {
         try {
             byte[] b = Files.readAllBytes(f.toPath());
+            // Mods that pick their files by OS (Milky Way, Nice Health Tab: AssetBundles/StandaloneLinux64)
+            // found no folder on Android, where stock .NET says "not Linux" (2026-12-05).
+            int linux = patchModLinuxChecks(b);
             int changed = laxMetadata(b);
             byte[] granted = AccessChecks.grant(b);
             byte[] inner = AccessChecks.grantEmbedded(granted != null ? granted : b);   // assemblies inside it
@@ -227,9 +252,10 @@ final class DotnetPatcher {
             // Mono-only Array.UnsafeLoad / JitHelpers onto the hooks (AccessChecks.monoCompat).
             byte[] mono = AccessChecks.monoCompat(granted != null ? granted : b);
             if (mono != null) granted = mono;
-            if (changed > 0 || granted != null) {
+            if (linux > 0 || changed > 0 || granted != null) {
                 Files.write(f.toPath(), granted != null ? granted : b);
                 Log.i(TAG, f.getPath() + ": " + changed + " static readonly fields made writable"
+                        + (linux > 0 ? "; " + linux + " Linux check(s) answered yes" : "")
                         + (granted != null ? "; may reach the game's private members" : "")
                         + (inner != null ? " (embedded assemblies too)" : "")
                         + (injected != null ? "; injected-field accessors given bodies" : "")

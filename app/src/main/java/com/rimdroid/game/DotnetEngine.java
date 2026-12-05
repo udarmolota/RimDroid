@@ -270,9 +270,49 @@ public final class DotnetEngine {
                 retargetX64(f, false);
                 if (n.equals("0Harmony.dll") || n.startsWith("MonoMod")) hideAndroidFromMonoMod(f);
                 else DotnetPatcher.laxModAssembly(f);
+                resealLunar(f, mods);
             }
         }
         Log.i(TAG, "mods: " + seen + " assemblies checked");
+    }
+
+    /**
+     * Lunar (the library of Map Preview, Geological Landforms and the author's other mods) checks
+     * each of its DLLs against a sibling X.lfc: MD5(dll) XOR MD5(mod version, About/Version.txt, as
+     * System.Version prints it). The patches above change the DLL, so Lunar called it "damaged or
+     * incomplete" and loaded none of those mods (2026-12-05). The seal is written again for the DLL
+     * as it is now, so it also mends DLLs patched by earlier launches.
+     */
+    private static void resealLunar(File dll, File mods) {
+        try {
+            String n = dll.getName();
+            File lfc = new File(dll.getParentFile(), n.substring(0, n.length() - 4) + ".lfc");
+            if (!lfc.isFile() || lfc.length() != 16) return;
+            File root = dll.getParentFile();   // the mod's own folder: the one right under Mods
+            while (root != null && root.getParentFile() != null && !root.getParentFile().equals(mods))
+                root = root.getParentFile();
+            if (root == null || root.getParentFile() == null) return;
+            File versionFile = new File(new File(root, "About"), "Version.txt");
+            if (!versionFile.isFile()) return;
+            // new Version(text).ToString(): each component as an integer (int.Parse trims spaces).
+            String[] parts = new String(java.nio.file.Files.readAllBytes(versionFile.toPath()),
+                    java.nio.charset.StandardCharsets.UTF_8).replace("﻿", "").split("\\.", -1);
+            if (parts.length < 2 || parts.length > 4) return;
+            StringBuilder version = new StringBuilder();
+            for (String p : parts) {
+                if (version.length() > 0) version.append('.');
+                version.append(Integer.parseInt(p.trim()));
+            }
+            java.security.MessageDigest md5 = java.security.MessageDigest.getInstance("MD5");
+            byte[] a = md5.digest(java.nio.file.Files.readAllBytes(dll.toPath()));
+            byte[] v = md5.digest(version.toString().getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            for (int i = 0; i < a.length; i++) a[i] ^= v[i];
+            if (java.util.Arrays.equals(a, java.nio.file.Files.readAllBytes(lfc.toPath()))) return;
+            java.nio.file.Files.write(lfc.toPath(), a);
+            Log.i(TAG, dll.getPath() + ": Lunar seal written again for the patched file (version " + version + ")");
+        } catch (Exception e) {
+            Log.w(TAG, "cannot reseal " + dll.getPath() + ": " + e);
+        }
     }
 
     private static final byte[] BUILD_PROP = "/system/build.prop".getBytes(java.nio.charset.StandardCharsets.UTF_16LE);

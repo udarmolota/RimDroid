@@ -447,7 +447,7 @@ static VkResult VKAPI_CALL descpool_wrap(VkDevice d, const VkDescriptorPoolCreat
         if (e && atoi(e) >= 1) g_poolDivisor = (unsigned)atoi(e);
     }
     VkDescriptorPoolCreateInfo copy = *info;
-    VkDescriptorPoolSize sizesCopy[32];
+    VkDescriptorPoolSize sizesCopy[34];   // up to 32 declared + the 2 types added below
     // 16384-set pools: /8 (2048 sets, peak use seen 332); the engine's own 2048-set pools: /2 (peak 45).
     // Only those round capacities are reservations made up front. A pool sized to an exact count, like
     // the texture encoder's (one set per texture of a batch, e.g. 2724), needs every set: one short,
@@ -464,6 +464,32 @@ static VkResult VKAPI_CALL descpool_wrap(VkDevice d, const VkDescriptorPoolCreat
             if (sizesCopy[i].descriptorCount == 0) sizesCopy[i].descriptorCount = 1;
         }
         copy.pPoolSizes = sizesCopy;
+    }
+    // The engine's UI material pools (512 sets) hold only combined image samplers (type 1), uniform and
+    // storage buffers, but a mod shader from a Unity asset bundle can take its texture and sampler apart
+    // (SAMPLED_IMAGE + SAMPLER): Nice Health Tab's outline shader did. Adreno and desktop drivers hand
+    // out such a set anyway; Mali checks the pool's per-type counts, returned OUT_OF_POOL_MEMORY on the
+    // very first set, and the game closed as soon as the health tab opened (Mali-G68, 2026-12-06).
+    // A pool that has type 1 but lacks SAMPLER or SAMPLED_IMAGE gets them, as many as its type 1.
+    if (info->poolSizeCount <= 32) {
+        uint32_t combined = 0;
+        int hasSampler = 0, hasSampled = 0;
+        for (uint32_t i = 0; i < copy.poolSizeCount; i++) {
+            VkDescriptorType t = copy.pPoolSizes[i].type;
+            if (t == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER) combined += copy.pPoolSizes[i].descriptorCount;
+            else if (t == VK_DESCRIPTOR_TYPE_SAMPLER) hasSampler = 1;
+            else if (t == VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE) hasSampled = 1;
+        }
+        if (combined > 0 && (!hasSampler || !hasSampled)) {
+            if (copy.pPoolSizes != sizesCopy) {
+                for (uint32_t i = 0; i < info->poolSizeCount; i++) sizesCopy[i] = info->pPoolSizes[i];
+                copy.pPoolSizes = sizesCopy;
+            }
+            uint32_t n = copy.poolSizeCount;
+            if (!hasSampler) sizesCopy[n++] = (VkDescriptorPoolSize){ VK_DESCRIPTOR_TYPE_SAMPLER, combined };
+            if (!hasSampled) sizesCopy[n++] = (VkDescriptorPoolSize){ VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, combined };
+            copy.poolSizeCount = n;
+        }
     }
     uint64_t before = kgsl_mapped_bytes();
     VkResult r = g_descPool(d, &copy, a, out);

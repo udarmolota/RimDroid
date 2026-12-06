@@ -195,9 +195,14 @@ API int rd_surface_size(int* w, int* h) {
     return have;
 }
 
+// Only while the game draws into a GLFW window (RimWorld 1.7 up to 5005): 1.7.5013+ opens its window
+// through the engine's own Android backend, which pauses and makes its own surface on return, and never
+// calls glfwCreateWindowSurface, so g_vkSurfaceGen never caught up after the first trip to the
+// background. libvulkan.so then reported every frame's surface lost, the engine made a second surface
+// on a window its swapchain still held (VK_ERROR_NATIVE_WINDOW_IN_USE_KHR) and closed (2026-12-06).
 API int rd_surface_stale(void) {
     pthread_mutex_lock(&g_lock);
-    int stale = g_vkSurfaceGen != g_surfaceGen;
+    int stale = g_window != NULL && g_vkSurfaceGen != g_surfaceGen;
     pthread_mutex_unlock(&g_lock);
     return stale;
 }

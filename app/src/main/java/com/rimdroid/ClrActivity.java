@@ -327,6 +327,11 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
             android.system.Os.setenv("XDG_CONFIG_HOME", gamePath, true);
             android.system.Os.setenv("XDG_DATA_HOME", gamePath, true);
             android.system.Os.setenv("TMPDIR", getCacheDir().getCanonicalPath(), true);
+            // .NET's write-xor-execute maps JIT code twice (memfd + two mappings). Some older vendor
+            // kernels refuse that and coreclr_initialize fails with 0x8007054F (report 1958, Xiaomi,
+            // Android 13). W^X is a hardening feature the game gains nothing from; startup is a bit
+            // faster without it.
+            android.system.Os.setenv("DOTNET_EnableWriteXorExecute", "0", true);
             // Harmony's MonoMod drops a native helper into /tmp, which Android does not have
             // (mkstemp: permission denied, every patch failed); librdglibc swaps the helper there.
             File monomodDrop = new File(getCacheDir(), "monomod");

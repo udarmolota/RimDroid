@@ -13,6 +13,7 @@
 //    answered with an already loaded assembly of the same simple name, whatever its version.
 //  - WaylithClr.LaxPrivateFieldNames: see LaxFieldNames.cs (Harmony's field lookups).
 //  - DynamicMethods made with Mono-era attributes (Private | Static): see LaxDynamicMethods.cs.
+//  - WaylithClr.LaxCallvirt: callvirt to static methods in Harmony transpilers, see LaxCallvirt.cs.
 //  - WaylithClr.FieldInjection: see WaylithClrStubs.cs (reported as unsupported).
 //  - Steamworks.NET's "steam_api" / "steam_api64" go to our 1.7 Steam stub (RouteSteam).
 //  - MonoMod inside Harmony P/Invokes glibc's "libc" (and "libdl.so.2"); Android's libc is bionic.
@@ -325,6 +326,7 @@ internal static class StartupHook
         {
             RimDroidLaxFieldNames.Install(a, Log);
             RimDroidLaxDynamicMethods.Install(a, Log);
+            RimDroidLaxCallvirt.Install(a, Log);
             RimDroidSkipRuntimeIL.Install(a, Log);
         }
     }

@@ -77,11 +77,6 @@ In the cloud: %2$s
     <string name="texcache_progress">%1$d / %2$d</string>
     <string name="texcache_skip">Skip</string>
     <string name="texcache_game_assets">Game textures…</string>
-    <string name="native_mono_off_msg">The game will run in the previous, slower mode. If you turned it off because of a problem, please send us the logs — it helps us fix it.</string>
-    <string name="native_mono_crash_title">The game failed to start</string>
-    <string name="native_mono_crash_msg">RimWorld crashed twice in a row while starting with Native ARM64 Mono. Turn it off and start the game the usual way? You can turn it back on in this instance\'s settings.</string>
-    <string name="native_mono_crash_off">Turn off and play</string>
-    <string name="native_mono_crash_keep">Keep it on</string>
     <string name="haptic_label">Vibrate on button press</string>
     <string name="audio_label">Game sound</string>
     <string name="hud_label">In-game display</string>

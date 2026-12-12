@@ -125,7 +125,11 @@ public class SettingsFragment extends Fragment {
         view.findViewById(R.id.tv_engine_box64_mono_hint).setVisibility(nativeMonoOffered ? View.VISIBLE : View.GONE);
         view.findViewById(R.id.rb_engine_native).setVisibility(nativeEngineOffered ? View.VISIBLE : View.GONE);
         view.findViewById(R.id.tv_engine_native_hint).setVisibility(nativeEngineOffered ? View.VISIBLE : View.GONE);
-        int engineChoices = 1 + (nativeMonoOffered ? 1 : 0) + (nativeEngineOffered ? 1 : 0);
+        // Full emulation only where native Mono cannot run (RimWorld 1.5): on 1.6 it was the slow
+        // leftover of the engine choice (removed 2026-10-26; InstanceSettings moves such instances on).
+        view.findViewById(R.id.rb_engine_box64).setVisibility(nativeMonoOffered ? View.GONE : View.VISIBLE);
+        view.findViewById(R.id.tv_engine_box64_hint).setVisibility(nativeMonoOffered ? View.GONE : View.VISIBLE);
+        int engineChoices = 1 + (nativeEngineOffered ? 1 : 0);
         view.findViewById(R.id.card_engine).setVisibility(engineChoices > 1 ? View.VISIBLE : View.GONE);
         int engine = inst.getEngine();
         if (engine == InstanceSettings.ENGINE_NATIVE && !nativeEngineOffered) engine = InstanceSettings.ENGINE_BOX64_MONO;
@@ -139,14 +143,6 @@ public class SettingsFragment extends Fragment {
                     : InstanceSettings.ENGINE_BOX64;
             inst.setEngine(chosen);
             applyEngineState(view, chosen);
-            // Leaving native Mono for full emulation is the player's way around a problem we would
-            // otherwise never hear about.
-            if (chosen == InstanceSettings.ENGINE_BOX64) {
-                new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
-                        .setMessage(R.string.native_mono_off_msg)
-                        .setPositiveButton(android.R.string.ok, null)
-                        .show();
-            }
         });
         // Vulkan compatibility (native engine): Auto / On / Off, in the order of the VK_COMPAT_ values.
         // Auto says what it comes to on this phone.

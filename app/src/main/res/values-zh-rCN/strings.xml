@@ -69,11 +69,6 @@
     <string name="compat_mode_hint">游戏无法启动（黑屏／卡在加载）时打开。会稍慢一些，但能让某些设备正常启动。</string>
     <string name="native_mono_label">原生 ARM64 Mono（实验性）</string>
     <string name="native_mono_hint">让游戏自身的代码直接在手机上运行，而不经过 x86 模拟。通常更快、更流畅，尤其是高游戏速度和大殖民地。仅限 RimWorld 1.6。实验性功能：请先备份存档，出问题就关掉。</string>
-    <string name="native_mono_off_msg">游戏将以之前较慢的模式运行。如果你是因为出了问题才关掉它，请把日志发给我们——这能帮助我们修复。</string>
-    <string name="native_mono_crash_title">游戏启动失败</string>
-    <string name="native_mono_crash_msg">启用原生 ARM64 Mono 时 RimWorld 连续两次启动崩溃。关闭它并按常规方式启动游戏？之后可以在此实例的设置里重新打开。</string>
-    <string name="native_mono_crash_off">关闭并开始游戏</string>
-    <string name="native_mono_crash_keep">保持开启</string>
     <string name="haptic_label">按下按钮时震动</string>
     <string name="audio_label">游戏声音</string>
     <string name="hud_label">游戏内显示</string>

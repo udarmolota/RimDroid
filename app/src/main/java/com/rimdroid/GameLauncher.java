@@ -722,7 +722,6 @@ public class GameLauncher {
         } else {
             Os.unsetenv("RIMDROID_NATIVE_MONO_PATH");
         }
-        com.rimdroid.game.NativeMono.noteLaunch(gameInstance.settings(), nativeMono);
 
         // With native Mono the game's C# code and Mono's JIT/GC never pass through box64 — only
         // UnityPlayer.so does, and it does not rewrite its own code. The strict values in the

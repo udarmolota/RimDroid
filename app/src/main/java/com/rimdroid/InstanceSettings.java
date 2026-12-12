@@ -256,11 +256,17 @@ public class InstanceSettings {
         // A safe start runs on a new instance's engine, not the one a played instance keeps for its
         // player (the 1.6 one ran on box64 + native Mono there, 2026-12-02).
         if (safe) return com.rimdroid.game.NativeEngine.isAvailable() && isRimWorld16() ? ENGINE_NATIVE : ENGINE_BOX64_MONO;
-        if (p.contains(pfx + "engine")) return p.getInt(pfx + "engine", ENGINE_BOX64_MONO);
+        if (p.contains(pfx + "engine")) {
+            int stored = p.getInt(pfx + "engine", ENGINE_BOX64_MONO);
+            // Full emulation is no longer offered where native Mono runs (RimWorld 1.6, 2026-10-26):
+            // such an instance moves to box64 + native Mono. RimWorld 1.5 keeps it, its only engine.
+            if (stored == ENGINE_BOX64 && nativeMonoPossible()) { setEngine(ENGINE_BOX64_MONO); return ENGINE_BOX64_MONO; }
+            return stored;
+        }
         int engine;
         if (p.getBoolean(pfx + "native_engine", false)) engine = ENGINE_NATIVE;
         else if (p.contains(pfx + "native_mono") || hasBeenPlayed())
-            engine = p.getBoolean(pfx + "native_mono", true) ? ENGINE_BOX64_MONO : ENGINE_BOX64;
+            engine = p.getBoolean(pfx + "native_mono", true) || nativeMonoPossible() ? ENGINE_BOX64_MONO : ENGINE_BOX64;
         else engine = com.rimdroid.game.NativeEngine.isAvailable() && isRimWorld16() ? ENGINE_NATIVE : ENGINE_BOX64_MONO;
         setEngine(engine);
         return engine;
@@ -268,6 +274,11 @@ public class InstanceSettings {
 
     public void setEngine(int engine) {
         p.edit().putInt(pfx + "engine", engine).apply();
+    }
+
+    /** Native ARM64 Mono can run this instance (RimWorld 1.6 on the X11 path, the runtime present). */
+    private boolean nativeMonoPossible() {
+        return com.rimdroid.game.NativeMono.isSupported(new com.rimdroid.game.GameInstance(instanceName));
     }
 
     /** Whether the instance holds RimWorld 1.6 (or cannot tell): the native engine is 1.6 only. */
@@ -313,26 +324,6 @@ public class InstanceSettings {
 
     public void setVulkanCompat(int mode) {
         p.edit().putInt(pfx + "vk_compat", mode).apply();
-    }
-
-    // Safety net for the native runtime (NativeMono.settlePreviousLaunch): when a launch with it started,
-    // and how many launches in a row crashed early. Written with commit(): the process may die right after.
-    public long getNativeMonoLaunchTime() {
-        return p.getLong(pfx + "native_mono_launch_ms", 0L);
-    }
-
-    public void setNativeMonoLaunchTime(long millis) {
-        if (millis <= 0) p.edit().remove(pfx + "native_mono_launch_ms").commit();
-        else p.edit().putLong(pfx + "native_mono_launch_ms", millis).commit();
-    }
-
-    public int getNativeMonoFailures() {
-        return p.getInt(pfx + "native_mono_failures", 0);
-    }
-
-    public void setNativeMonoFailures(int count) {
-        if (count <= 0) p.edit().remove(pfx + "native_mono_failures").commit();
-        else p.edit().putInt(pfx + "native_mono_failures", count).commit();
     }
 
     // --- Extra env vars (KEY=VALUE, space-separated). Per-instance, falls back to the global value. ---

@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="launch">Запуск</string>
-    <string name="stop">Стоп</string>
-    <string name="install_instance">Установить инстанс (ZIP)…</string>
     <string name="no_instances">Нет установленных инстансов</string>
     <string name="choose_instance_prompt">— Выберите инстанс —</string>
     <string name="choose_instance_first">Выберите инстанс для установки</string>
@@ -16,7 +14,6 @@
     <string name="delete_instance_confirm">Удалить инстанс \"%1$s\" и все его файлы? Это нельзя отменить.</string>
     <string name="log">Лог</string>
     <string name="renderer">Рендерер</string>
-    <string name="renderer_info">Сейчас RimDroid работает только через Zink ZFA.</string>
     <string name="vulkan_driver">Vulkan-драйвер</string>
     <string name="vulkan_driver_hint">Выберите драйвер под ваш GPU — на устройствах не с Snapdragon выбирайте системный. Если не сработало — попробуйте другой.</string>
     <string name="upload_custom_driver">Загрузить свой драйвер</string>
@@ -38,10 +35,7 @@
     <string name="cloud_saves_log_kept">Оставлен свой: %1$s</string>
     <string name="cloud_saves_place_done">Готово: скопировано %1$d, оставлено без изменений %2$d.</string>
     <string name="cloud_saves_clash_title">%1$s уже есть</string>
-    <string name="cloud_saves_clash_msg">На телефоне: %1$s
-В облаке: %2$s
-
-%3$s</string>
+    <string name="cloud_saves_clash_msg">На телефоне: %1$s\nВ облаке: %2$s\n\n%3$s</string>
     <string name="cloud_saves_clash_cloud_newer">Облачная копия новее.</string>
     <string name="cloud_saves_clash_local_newer">Копия на телефоне новее.</string>
     <string name="cloud_saves_clash_replace">Взять из облака</string>
@@ -66,18 +60,14 @@
     <string name="reverse_landscape_hint">Разворачивает картинку в противоположную сторону — тоже фиксированно, без свободного вращения. Включи, если геймпад или держатель фиксирует телефон «вверх ногами».</string>
     <string name="compat_mode_label">Режим совместимости</string>
     <string name="compat_mode_hint">Включи, если игра не запускается (чёрный экран / зависает на загрузке). Чуть медленнее, но помогает запуститься на некоторых устройствах.</string>
-    <string name="native_mono_label">Нативный ARM64 Mono (экспериментально)</string>
     <string name="native_engine_label">Нативный движок (экспериментально)</string>
-    <string name="native_engine_hint">Игра работает на Android-версии своего движка, без эмуляции. Только RimWorld 1.6. Ранний тест: сначала сделай копию сохранений.</string>
     <string name="native_engine_failed">Не удалось запустить нативный движок: %1$s</string>
     <string name="texcache_title">Подготовка текстур</string>
     <string name="texcache_message">Новые или изменённые текстуры переводятся в формат нативного движка. Это делается один раз; потом игра грузится быстрее и занимает меньше памяти.</string>
     <string name="texcache_progress">%1$d / %2$d</string>
     <string name="texcache_skip">Пропустить</string>
     <string name="texcache_game_assets">Текстуры игры…</string>
-    <string name="native_mono_hint">Код самой игры выполняется напрямую, без эмуляции x86. Обычно быстрее и плавнее на высокой скорости игры, особенно в больших колониях. Только RimWorld 1.6. Экспериментально: сначала сделай копию сохранений и выключи, если что-то сломается.</string>
     <string name="haptic_label">Вибрация при нажатии кнопок</string>
-    <string name="audio_label">Звук в игре</string>
     <string name="hud_label">Показ в игре</string>
     <string name="hud_off">Выкл</string>
     <string name="hud_fps">FPS</string>
@@ -96,19 +86,13 @@
     <string name="fps_cap_60">60 FPS</string>
     <string name="fps_cap_off">Без ограничения</string>
     <string name="render_res_label">Разрешение рендера</string>
-    <string name="render_res_relative">Во весь экран</string>
-    <string name="render_res_fixed_169">С чёрными краями 1366×768 — самое быстрое</string>
     <string name="render_res_fullscreen">весь экран</string>
     <string name="render_res_black_margins">чёрные поля</string>
     <string name="render_res_hint">Ниже = больше FPS на слабых GPU и крупнее интерфейс. Нативное = резче.</string>
     <string name="driver_recommend_result">GPU: %1$s → %2$s</string>
-    <string name="driver_auto_set_title">Драйвер выставлен</string>
-    <string name="driver_auto_set">Обнаружен GPU: %1$s.\n\nДля этого инстанса выставлен рекомендуемый Vulkan-драйвер: %2$s.\n\nЕсли получите чёрный экран или артефакты — смените его в настройках инстанса (шестерёнка на карточке).</string>
-    <string name="nav_import_mods">Импорт модов (ZIP)…</string>
     <string name="nav_updates">Новые версии (GitHub)</string>
     <string name="nav_bug_report">Сообщить об ошибке</string>
     <string name="nav_wiki">Вики</string>
-    <string name="wiki_more">Подробнее — в вики</string>
     <string name="launcher_empty_title">С чего начать</string>
     <string name="launcher_empty_quick_start">Быстрый старт</string>
     <string name="launcher_empty_steam">Скачать из Steam</string>
@@ -116,7 +100,6 @@
     <string name="launcher_empty_guide">Чтобы начать играть, создайте инстанс — установленную копию RimWorld. Добавьте в лаунчер файлы игры кнопкой + вверху или скачайте игру прямо из Steam или GOG кнопками ниже. Из Steam инстанс создастся сам, из GOG — кнопкой «Создать инстанс».</string>
     <string name="link_x">RimDroid в X</string>
     <string name="link_reddit">RimDroid на Reddit</string>
-    <string name="link_support">Поддержать разработчика</string>
     <string name="link_soon">Скоро</string>
     <string name="nav_label_donate">Донат</string>
     <string name="zomdroid_dialog_message">Zomdroid запускает Project Zomboid на Android — так же, как этот лаунчер запускает RimWorld. Тот же автор, тот же подход.\n\nhttps://github.com/udarmolota/Zomdroid/releases</string>
@@ -124,7 +107,6 @@
     <string name="bug_report_body">Hi, I have a new bug report.\n\nDescription: \n\n\n---\n%1$s</string>
     <string name="donate_title">Поддержать разработку</string>
     <string name="donate_message">Нравится RimDroid и хочешь поддержать?\n\nДелаю и поддерживаю: ko-fi.com/udarmolota\n\nЛюбая помощь помогает продолжать работу. Спасибо! ❤</string>
-    <string name="on_screen_controls">Экранное управление</string>
     <string name="edit_controls">Редактировать экранные кнопки</string>
     <string name="editor_bg_set">Фон</string>
     <string name="editor_bg_clear">Без фона</string>
@@ -133,7 +115,6 @@
     <string name="editor_grid_off">Сетка: выкл</string>
     <string name="editor_add">Добавить</string>
     <string name="nav_icon_packs">Иконки кнопок</string>
-    <string name="nav_controls_transfer">Импорт / экспорт управления</string>
     <string name="icon_packs_title">Пакеты иконок</string>
     <string name="icon_packs_note">Картинки сразу для всех экранных кнопок вместо их подписей. Выберите копию игры и нажмите «Применить» у пакета; кнопки, для которых в пакете нет картинки, сохранят подпись. Для одной кнопки: редактор управления, «Иконки».</string>
     <string name="icon_packs_howto">Как сделать свой пакет</string>
@@ -152,17 +133,11 @@
     <string name="icon_packs_delete_confirm">Удалить пакет «%1$s»? Кнопки, на которых уже стоят его картинки, сохранят их.</string>
     <string name="icon_packs_imported">Пакет «%1$s» импортирован, картинок: %2$d</string>
     <string name="icon_packs_import_failed">Не удалось импортировать пакет: %1$s</string>
-    <string name="controls_transfer_import_title">Импорт раскладки</string>
-    <string name="controls_transfer_import_hint">Файл .json с раскладкой, экспортированный из RimDroid. Он заменит экранное управление этой копии игры.</string>
     <string name="controls_transfer_import">Импортировать…</string>
     <string name="controls_transfer_import_confirm">Заменить экранное управление %1$s файлом %2$s?</string>
-    <string name="controls_transfer_export_title">Экспорт раскладки</string>
-    <string name="controls_transfer_export_hint">Сохраняет экранное управление этой копии игры в .json, чтобы хранить или делиться. Иконки не входят: на другом телефоне кнопки покажут подписи, пока там не применят пакет иконок.</string>
-    <string name="controls_transfer_export">Экспортировать…</string>
     <string name="controls_imported">Раскладка импортирована в %1$s. Перезапустите игру, чтобы её увидеть.</string>
     <string name="controls_import_failed">Не удалось импортировать раскладку: %1$s</string>
     <string name="controls_exported">Раскладка экспортирована</string>
-    <string name="controls_export_failed">Не удалось экспортировать раскладку: %1$s</string>
     <string name="editor_icons_remove">Убрать иконки со всех кнопок</string>
     <string name="editor_icons_removed">Иконки убраны с %1$d кнопок</string>
     <string name="icon_packs_unapply">Убрать</string>
@@ -220,7 +195,6 @@
     <string name="install_content_note">Выберите .zip (мод или DLC) на телефоне, укажите инстанс и тип, затем «Установить».</string>
     <string name="install_content_multi">Несколько модов сразу: сложите их папки в один .zip и установите как МОДЫ. Пока не проверялось на больших сборках из тяжёлых модов: очень большой архив может упереться в память телефона или другие ограничения — если не получится, разбейте его на несколько архивов поменьше.</string>
     <string name="install_content_instance">Установить в инстанс</string>
-    <string name="install_content_type">Тип</string>
     <string name="install_content_mod">МОДЫ</string>
     <string name="install_content_dlc">DLC</string>
     <string name="install_content_pick">Выбрать ZIP-файл</string>
@@ -252,11 +226,9 @@
     <string name="gog_check_library">Проверить библиотеку</string>
     <string name="gog_sign_out">Выйти</string>
     <string name="gog_checking">Читаем библиотеку…</string>
-    <string name="gog_probe_owned">Игр в аккаунте: %1$d</string>
     <string name="gog_probe_failed">Не удалось прочитать библиотеку: %1$s</string>
     <string name="gog_download">Скачать</string>
     <string name="gog_needs_all_files">Загрузки складываются в общую папку Download/RimDroid, а для записи туда нужен доступ ко всем файлам. Выдайте его и попробуйте снова.</string>
-    <string name="gog_saved_to">Сохранено в Download/RimDroid/%1$s\n\nТеперь из него можно создать инстанс. Файл остаётся на месте — переустановить получится без повторной загрузки.</string>
     <string name="gog_create_instance">Создать инстанс</string>
     <string name="gog_scanning">Проверяем библиотеку — %1$d из %2$d</string>
     <string name="gog_no_rimworld">RimWorld в этом аккаунте нет — показаны все игры с Linux-установщиком.</string>
@@ -289,12 +261,9 @@
     <string name="download_mods_browser_start">Получить ссылку (браузер)</string>
     <string name="download_cancel">Отменить скачивание</string>
     <string name="download_cancel_confirm">Отменить текущее скачивание?</string>
-    <string name="gl4es_label">GL4ES (совместимый, старые GPU)</string>
     <string name="zink_zfa_label">Zink ZFA (Vulkan, рекомендуется)</string>
-    <string name="zink_osmesa_label">Zink OSMesa (Vulkan, запасной)</string>
     <string name="mobileglues_label">MobileGlues (GL через GLES — экспериментальный, без Vulkan)</string>
     <string name="debug_mode">Режим отладки (подробный лог)</string>
-    <string name="env_vars_title">Дополнительно: переменные запуска</string>
     <string name="env_vars_hint">Пары KEY=VALUE (через пробел), применяются при запуске и переопределяют значения по умолчанию. Для тестов — оставьте пустым, если не уверены. </string>
     <string name="env_vars_hint_example">напр. BOX64_DYNAREC_ALIGNED_ATOMICS=1</string>
 
@@ -302,17 +271,11 @@
     <string name="card_video">Видео</string>
     <string name="card_fps">Частота кадров</string>
     <string name="card_controls">Управление</string>
-    <string name="card_sound">Звук</string>
     <string name="card_advanced">Дополнительно</string>
-    <string name="sound_generate">Установить звук в игре</string>
-    <string name="sound_generate_note">Звук в игре ставится отдельным модом из-за сложностей с кодировщиком. Тумблер ниже включает или отключает этот мод. С включённым звуком игра загружается чуть дольше.</string>
-    <string name="sound_installing_title">Установка звука</string>
-    <string name="sound_generate_toast">Может занять до 2 минут. Можно продолжать пользоваться приложением.</string>
     <string name="sound_done">Звуковой пак готов! Включи «Звук в игре» в настройках.</string>
     <string name="sound_failed">Не удалось создать звуковой пак. Подробности в Download/_fmod_spike_result.txt.</string>
     <string name="env_section_header">Переменные окружения</string>
 
-    <string name="steam_spike_label">Проба входа в Steam (QR)</string>
     <string name="steam_dl_label">Проба загрузки Steam (RimWorld)</string>
     <string name="pick_zip">Выбрать ZIP-файл</string>
     <string name="install">Установить</string>
@@ -378,7 +341,6 @@
     <string name="mods_game_running">Игра запущена: закрой её, чтобы менять моды. При выходе игра сохраняет свой список модов.</string>
     <string name="mods_no_config">Запусти игру один раз, чтобы включать и выключать моды здесь.</string>
     <string name="mods_not_installed">Не установлен — есть в списке, но папки нет</string>
-    <string name="mods_wrong_version">Не для %1$s</string>
     <string name="mods_made_for_note">Автор не отметил RimWorld %1$s. Многие такие моды всё равно работают; если что-то сломалось, начните с них.</string>
     <string name="mods_switch_failed">Не удалось изменить список модов</string>
     <string name="mods_author">Автор: %1$s</string>
@@ -417,18 +379,8 @@
     <string name="mods_move_down">Ниже</string>
     <string name="mods_move_bottom">В конец</string>
     <string name="mods_drag">Перетащить, чтобы изменить порядок загрузки</string>
-    <string name="nav_saves_transfer">Импорт / экспорт сейвов</string>
-    <string name="nav_settings_transfer">Импорт / экспорт настроек</string>
-    <string name="saves_transfer_import_title">Импорт сейвов</string>
-    <string name="saves_transfer_import_hint">Zip с сейвами, выгруженный из RimDroid. Сейвы с такими же именами в этом экземпляре заменятся.</string>
     <string name="saves_transfer_import_confirm">Загрузить %1$s в сейвы %2$s? Сейвы с такими же именами заменятся.</string>
-    <string name="saves_transfer_export_title">Экспорт сейвов</string>
-    <string name="saves_transfer_export_hint">Сохраняет сейвы этого экземпляра в zip — для резервной копии или чтобы перенести их в другой экземпляр или на другой телефон.</string>
-    <string name="settings_transfer_import_title">Импорт настроек</string>
-    <string name="settings_transfer_import_hint">Zip с настройками, выгруженный из RimDroid. Заменяет настройки игры этого экземпляра: параметры, клавиши, список модов и настройки модов.</string>
     <string name="settings_transfer_import_confirm">Загрузить %1$s в настройки игры %2$s? Текущие настройки, включая список модов, заменятся.</string>
-    <string name="settings_transfer_export_title">Экспорт настроек</string>
-    <string name="settings_transfer_export_hint">Сохраняет настройки игры этого экземпляра (параметры, клавиши, список модов и настройки модов) в zip.</string>
     <string name="transfer_exported">Выгружено: %1$s (%2$d КБ)</string>
     <string name="transfer_export_failed">Не удалось выгрузить: %1$s</string>
     <string name="transfer_imported">Восстановлено: %1$s → %2$s</string>

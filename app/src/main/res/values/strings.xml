@@ -2,8 +2,6 @@
 <resources>
     <string name="app_name">RimDroid</string>
     <string name="launch">Launch</string>
-    <string name="stop">Stop</string>
-    <string name="install_instance">Install Instance (ZIP)…</string>
     <string name="no_instances">No instances installed</string>
     <string name="choose_instance_prompt">— Choose an instance —</string>
     <string name="choose_instance_first">Choose an instance to install into</string>
@@ -17,7 +15,6 @@
     <string name="delete_instance_confirm">Delete instance \"%1$s\" and all its files? This cannot be undone.</string>
     <string name="log">Log</string>
     <string name="renderer">Renderer</string>
-    <string name="renderer_info">RimDroid currently renders only through Zink ZFA.</string>
     <string name="vulkan_driver">Vulkan driver</string>
     <string name="vulkan_driver_hint">Pick the driver that matches your GPU — non-Snapdragon devices should choose the System driver. If not works try another one.</string>
     <string name="driver_recommend">Recommended driver (detect GPU)</string>
@@ -39,10 +36,7 @@
     <string name="cloud_saves_log_kept">Kept the copy on this phone: %1$s</string>
     <string name="cloud_saves_place_done">Done: %1$d copied in, %2$d left as they were.</string>
     <string name="cloud_saves_clash_title">%1$s is already here</string>
-    <string name="cloud_saves_clash_msg">On this phone: %1$s
-In the cloud: %2$s
-
-%3$s</string>
+    <string name="cloud_saves_clash_msg">On this phone: %1$s\nIn the cloud: %2$s\n\n%3$s</string>
     <string name="cloud_saves_clash_cloud_newer">The cloud copy is newer.</string>
     <string name="cloud_saves_clash_local_newer">The copy on this phone is newer.</string>
     <string name="cloud_saves_clash_replace">Use the cloud one</string>
@@ -67,10 +61,7 @@ In the cloud: %2$s
     <string name="reverse_landscape_hint">Flips the game to the opposite landscape — still fixed, no free rotation. Turn on if your gamepad or cradle holds the phone the other way up.</string>
     <string name="compat_mode_label">Compatibility mode</string>
     <string name="compat_mode_hint">Turn on if the game won\'t start (black screen / stuck on loading). A bit slower, but helps it launch on some devices.</string>
-    <string name="native_mono_label">Native ARM64 Mono (experimental)</string>
-    <string name="native_mono_hint">Runs the game\'s own code natively instead of through x86 emulation. Usually faster and smoother at high game speed, especially in large colonies. RimWorld 1.6 only. Experimental: back up your saves first, and turn it off if something breaks.</string>
     <string name="native_engine_label">Native engine (experimental)</string>
-    <string name="native_engine_hint">Runs the game on an Android build of its engine, without emulation. RimWorld 1.6 only. Early test: back up your saves first.</string>
     <string name="native_engine_failed">Could not start the native engine: %1$s</string>
     <string name="texcache_title">Preparing textures</string>
     <string name="texcache_message">New or changed textures are being converted for the native engine. This happens once; the game loads faster and uses less memory afterwards.</string>
@@ -78,7 +69,6 @@ In the cloud: %2$s
     <string name="texcache_skip">Skip</string>
     <string name="texcache_game_assets">Game textures…</string>
     <string name="haptic_label">Vibrate on button press</string>
-    <string name="audio_label">Game sound</string>
     <string name="hud_label">In-game display</string>
     <string name="hud_off">Off</string>
     <string name="hud_fps">FPS</string>
@@ -97,19 +87,13 @@ In the cloud: %2$s
     <string name="fps_cap_60">60 FPS</string>
     <string name="fps_cap_off">No limit</string>
     <string name="render_res_label">Render resolution</string>
-    <string name="render_res_relative">Fullscreen</string>
-    <string name="render_res_fixed_169">Black margins 1366×768 — fastest</string>
     <string name="render_res_fullscreen">fullscreen</string>
     <string name="render_res_black_margins">black margins</string>
     <string name="render_res_hint">Lower = more FPS on weak GPUs and a bigger UI. Native = sharpest.</string>
     <string name="driver_recommend_result">GPU: %1$s → %2$s</string>
-    <string name="driver_auto_set_title">Recommended driver set</string>
-    <string name="driver_auto_set">Detected GPU: %1$s.\n\nThe recommended Vulkan driver was set for this instance: %2$s.\n\nIf you get a black screen or artifacts, change it in the instance settings (the gear icon on the instance card).</string>
-    <string name="nav_import_mods">Import Mods (ZIP)…</string>
     <string name="nav_updates">New versions (GitHub)</string>
     <string name="nav_bug_report">Report a bug</string>
     <string name="nav_wiki">Wiki</string>
-    <string name="wiki_more">More in the wiki</string>
     <string name="launcher_empty_title">Getting started</string>
     <string name="launcher_empty_quick_start">Quick start</string>
     <string name="launcher_empty_steam">Download from Steam</string>
@@ -123,7 +107,6 @@ In the cloud: %2$s
     <!-- Drawer footer icon labels (accessibility) -->
     <string name="link_x">RimDroid on X</string>
     <string name="link_reddit">RimDroid on Reddit</string>
-    <string name="link_support">Support the developer</string>
     <string name="link_soon">Coming soon</string>
     <!-- Captions shown under each drawer-footer icon. Brand names stay untranslated. -->
     <string name="nav_label_github" translatable="false">GitHub</string>
@@ -133,7 +116,6 @@ In the cloud: %2$s
     <string name="nav_label_zomdroid" translatable="false">Zomdroid</string>
     <!-- Cross-promo dialog for the sibling launcher. -->
     <string name="zomdroid_dialog_message">Zomdroid runs Project Zomboid on Android, the same way this launcher runs RimWorld. Same author, same approach.\n\nhttps://github.com/udarmolota/Zomdroid/releases</string>
-    <string name="zomdroid_url" translatable="false">https://github.com/udarmolota/Zomdroid/releases</string>
     <!-- Bug report email. Number = the tap date as ddMMyyyy, filled at runtime. -->
     <string name="bug_report_email" translatable="false">210478@mail.ru</string>
     <string name="bug_report_subject">RIMDROID REPORT %1$s</string>
@@ -145,7 +127,6 @@ In the cloud: %2$s
     <string name="url_github_releases" translatable="false">https://github.com/udarmolota/rimdroid/releases</string>
     <string name="url_x" translatable="false">https://x.com/rimdroid</string>
     <string name="url_reddit_sub" translatable="false">https://www.reddit.com/r/rimdroid/</string>
-    <string name="on_screen_controls">On-screen controls</string>
     <string name="edit_controls">Edit on-screen controls</string>
     <string name="editor_bg_set">Background</string>
     <string name="editor_bg_clear">No BG</string>
@@ -154,7 +135,6 @@ In the cloud: %2$s
     <string name="editor_grid_off">Grid: off</string>
     <string name="editor_add">Add</string>
     <string name="nav_icon_packs">Button icons</string>
-    <string name="nav_controls_transfer">Import / export controls</string>
     <string name="icon_packs_title">Icon packs</string>
     <string name="icon_packs_note">Pictures for all on-screen buttons at once instead of their text labels. Pick the instance and press Apply next to a pack; buttons the pack has no picture for keep their label. One button at a time: the controls editor, Icons.</string>
     <string name="icon_packs_howto">How to make a pack yourself</string>
@@ -173,17 +153,11 @@ In the cloud: %2$s
     <string name="icon_packs_delete_confirm">Delete the pack «%1$s»? Buttons that already show its pictures keep them.</string>
     <string name="icon_packs_imported">Pack «%1$s» imported: %2$d pictures</string>
     <string name="icon_packs_import_failed">Could not import the pack: %1$s</string>
-    <string name="controls_transfer_import_title">Import a layout</string>
-    <string name="controls_transfer_import_hint">A controls .json exported from RimDroid. It replaces this instance\'s on-screen controls.</string>
     <string name="controls_transfer_import">Import…</string>
     <string name="controls_transfer_import_confirm">Replace the on-screen controls of %1$s with %2$s?</string>
-    <string name="controls_transfer_export_title">Export the layout</string>
-    <string name="controls_transfer_export_hint">Saves this instance\'s on-screen controls as a .json, to keep or to share. Icons are not included: on another phone the buttons show their labels until an icon pack is applied there.</string>
-    <string name="controls_transfer_export">Export…</string>
     <string name="controls_imported">Controls layout imported into %1$s. Reopen the game to see it.</string>
     <string name="controls_import_failed">Could not import the layout: %1$s</string>
     <string name="controls_exported">Controls layout exported</string>
-    <string name="controls_export_failed">Could not export the layout: %1$s</string>
     <string name="editor_icons_remove">Remove icons from all buttons</string>
     <string name="editor_icons_removed">Icons removed from %1$d buttons</string>
     <string name="icon_packs_unapply">Remove</string>
@@ -241,7 +215,6 @@ In the cloud: %2$s
     <string name="install_content_note">Pick a .zip (mod or DLC) from your phone, choose the instance and type, then Install.</string>
     <string name="install_content_multi">Several mods at once: put their folders into one .zip and install it as MODS. Not tested yet with big packs of heavy mods: a very large zip may run into the phone\'s memory or other limits — if it fails, split it into a few smaller zips.</string>
     <string name="install_content_instance">Install into instance</string>
-    <string name="install_content_type">Type</string>
     <string name="install_content_mod">MODS</string>
     <string name="install_content_dlc">DLC</string>
     <string name="install_content_pick">Choose ZIP file</string>
@@ -276,11 +249,9 @@ In the cloud: %2$s
     <string name="gog_check_library">Check library</string>
     <string name="gog_sign_out">Sign out</string>
     <string name="gog_checking">Reading the library…</string>
-    <string name="gog_probe_owned">%1$d products owned</string>
     <string name="gog_probe_failed">Library check failed: %1$s</string>
     <string name="gog_download">Download</string>
     <string name="gog_needs_all_files">Downloads go to the public Download/RimDroid folder, which needs All-files access. Grant it, then try again.</string>
-    <string name="gog_saved_to">Saved to Download/RimDroid/%1$s\n\nYou can create an instance from it now — the file stays there, so you can reinstall later without downloading again.</string>
     <string name="gog_create_instance">Create an instance</string>
     <string name="gog_scanning">Checking your library — %1$d of %2$d</string>
     <string name="gog_no_rimworld">No RimWorld in this account — showing every game that has a Linux installer.</string>
@@ -313,12 +284,9 @@ In the cloud: %2$s
     <string name="download_mods_browser_start">Get download link (browser)</string>
     <string name="download_cancel">Cancel download</string>
     <string name="download_cancel_confirm">Cancel the download in progress?</string>
-    <string name="gl4es_label">GL4ES (compatible, older GPUs)</string>
     <string name="zink_zfa_label">Zink ZFA (Vulkan, recommended)</string>
-    <string name="zink_osmesa_label">Zink OSMesa (Vulkan, fallback)</string>
     <string name="mobileglues_label">MobileGlues (GL over GLES — experimental, no Vulkan)</string>
     <string name="debug_mode">Debug mode (verbose log)</string>
-    <string name="env_vars_title">Advanced: extra launch variables</string>
     <string name="env_vars_hint">KEY=VALUE pairs (space-separated), applied on launch and overriding the defaults. For diagnostics tests — leave empty unless you know what you\'re doing. </string>
     <string name="env_vars_hint_example">e.g. BOX64_DYNAREC_ALIGNED_ATOMICS=1</string>
 
@@ -326,16 +294,10 @@ In the cloud: %2$s
     <string name="card_video">Video</string>
     <string name="card_fps">Frame rate</string>
     <string name="card_controls">Controls</string>
-    <string name="card_sound">Sound</string>
     <string name="card_advanced">Advanced</string>
-    <string name="sound_generate">Install game sound</string>
-    <string name="sound_generate_note">Game sound is installed as a separate mod because of decoder issues. The toggle below turns that mod on or off. With sound on, the game takes a bit longer to load.</string>
-    <string name="sound_installing_title">Installing sound</string>
-    <string name="sound_generate_toast">This may take up to 2 minutes. You can keep using the app.</string>
     <string name="sound_done">Sound pack ready! Turn on \"Game sound\" in Settings to use it.</string>
     <string name="sound_failed">Sound pack generation failed. See Download/_fmod_spike_result.txt.</string>
     <string name="env_section_header">Environment variables</string>
-    <string name="steam_spike_label">Steam login spike (QR)</string>
     <string name="steam_dl_label">Steam download spike (RimWorld)</string>
     <string name="pick_zip">Pick ZIP file</string>
     <string name="install">Install</string>
@@ -399,7 +361,6 @@ In the cloud: %2$s
     <string name="mods_game_running">The game is running: close it to change mods. The game saves its own mod list when it exits.</string>
     <string name="mods_no_config">Start the game once to switch mods on and off here.</string>
     <string name="mods_not_installed">Not installed — in the list, but its folder is missing</string>
-    <string name="mods_wrong_version">Not for %1$s</string>
     <string name="mods_made_for_note">The author has not marked RimWorld %1$s. Many such mods still work; if something breaks, start with these.</string>
     <string name="mods_switch_failed">Could not change the mod list</string>
     <string name="mods_author">Author: %1$s</string>
@@ -438,18 +399,8 @@ In the cloud: %2$s
     <string name="mods_move_down">Move down</string>
     <string name="mods_move_bottom">Move to the bottom</string>
     <string name="mods_drag">Drag to change the load order</string>
-    <string name="nav_saves_transfer">Import / export saves</string>
-    <string name="nav_settings_transfer">Import / export settings</string>
-    <string name="saves_transfer_import_title">Import saves</string>
-    <string name="saves_transfer_import_hint">A saves zip exported from RimDroid. Saves with the same names in this instance are replaced.</string>
     <string name="saves_transfer_import_confirm">Import %1$s into the saves of %2$s? Saves with the same names are replaced.</string>
-    <string name="saves_transfer_export_title">Export saves</string>
-    <string name="saves_transfer_export_hint">Saves this instance\'s saves as a zip, to back them up or to move them to another instance or phone.</string>
-    <string name="settings_transfer_import_title">Import settings</string>
-    <string name="settings_transfer_import_hint">A settings zip exported from RimDroid. It replaces this instance\'s game settings: options, key bindings, the mod list and mod settings.</string>
     <string name="settings_transfer_import_confirm">Import %1$s into the game settings of %2$s? Its current settings, mod list included, are replaced.</string>
-    <string name="settings_transfer_export_title">Export settings</string>
-    <string name="settings_transfer_export_hint">Saves this instance\'s game settings (options, key bindings, the mod list and mod settings) as a zip.</string>
     <string name="transfer_exported">Exported %1$s (%2$d KB)</string>
     <string name="transfer_export_failed">Export failed: %1$s</string>
     <string name="transfer_imported">Restored %1$s → %2$s</string>

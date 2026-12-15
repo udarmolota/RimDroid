@@ -260,7 +260,7 @@
     <string name="download_cancel">取消下载</string>
     <string name="download_cancel_confirm">要取消正在进行的下载吗？</string>
     <string name="zink_zfa_label">Zink ZFA（Vulkan，推荐）</string>
-    <string name="mobileglues_label">MobileGlues（GL 转 GLES，实验性）</string>
+    <string name="mobileglues_label">MobileGlues（GL 转 GLES，实验性，不使用 Vulkan）</string>
     <string name="debug_mode">调试模式（详细日志）</string>
     <string name="env_vars_hint">KEY=VALUE 形式（用空格分隔），启动时应用并覆盖默认值。仅用于诊断测试 — 除非你清楚自己在做什么，否则请留空。</string>
     <string name="env_vars_hint_example">例如 BOX64_DYNAREC_ALIGNED_ATOMICS=1</string>
@@ -355,9 +355,9 @@
     <string name="mod_delete_confirm">删除</string>
     <string name="mods_sort">排序</string>
     <string name="mods_install_zip">安装 .zip</string>
-    <string name="mods_enable_all">启用</string>
-    <string name="mods_disable_all">停用</string>
-    <string name="mods_disable_all_confirm">要停用列出的全部 %1$d 个模组吗？\nCore 和 DLC 保持启用，模组的加载顺序会丢失。</string>
+    <string name="mods_enable_all">启用所有列出的模组</string>
+    <string name="mods_disable_all">停用所有列出的模组</string>
+    <string name="mods_disable_all_confirm">要停用列出的全部 %1$d 个模组吗？\nCore 和 DLC 保持启用，模组的加载顺序会丢失，之后使用“排序”按钮重新排序。</string>
     <string name="mods_enabled_n">已启用 %1$d 个模组。</string>
     <string name="mods_sort_hint">“排序”会按模组作者给出的规则排列已启用的模组。按住 ≡ 拖动模组即可移动；长按可移到最前或最后。</string>
     <string name="mods_sort_title">加载顺序</string>

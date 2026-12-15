@@ -51,7 +51,7 @@
     <string name="cloud_saves_dir_push">To cloud</string>
     <string name="cloud_saves_keepalive">Syncing saves with Steam — you can switch to Steam Mobile to approve</string>
     <string name="cloud_saves_push_confirm_title">Send saves to the cloud?</string>
-    <string name="cloud_saves_push_confirm_replace">These already exist in the cloud and will be REPLACED by the phone\'s copy — your PC will load this version instead:\n\n• %1$s\n\nMake sure the game is closed on both devices.</string>
+    <string name="cloud_saves_push_confirm_replace">These saves are already in the cloud. Tap \"Replace them\" to overwrite them with the versions on this device (your PC will load this version instead), or tap \"Only send new ones\" to keep these cloud versions:\n\n• %1$s\n\nMake sure the game is closed on both devices.</string>
     <string name="cloud_saves_no_instances">No instances yet</string>
     <string name="cloud_saves_need_login">Enter your Steam username and password</string>
     <string name="cloud_saves_code_title">Enter Steam Guard code</string>
@@ -98,7 +98,7 @@
     <string name="launcher_empty_quick_start">Quick start</string>
     <string name="launcher_empty_steam">Download from Steam</string>
     <string name="launcher_empty_gog">Download from GOG</string>
-    <string name="launcher_empty_guide">To start playing, create an instance — an installed copy of RimWorld. Add your game files with the + at the top, or download the game straight from Steam or GOG with the buttons below. From Steam the instance is created by itself; from GOG, with the “Create an instance” button.</string>
+    <string name="launcher_empty_guide">Before playing, create an instance first — an installed copy of RimWorld. Tap + at the top to add game files, or use the buttons below to download directly from Steam or GOG. Downloading from Steam creates an instance automatically; after a GOG download finishes, tap \"Create an instance\" on that page to install.</string>
     <!-- "What's new" dialog, shown once per version (LauncherFragment.maybeShowReleaseNotes). English
          only, like the release notes it is cut from. Read with getText, so <b>/<i> are kept; keep it on
          one line, because a line break inside a string resource turns into a leading space. -->
@@ -213,7 +213,7 @@
     <string name="nav_install_content">Install mod / DLC (ZIP)</string>
     <string name="nav_custom_driver">Custom Vulkan driver</string>
     <string name="install_content_note">Pick a .zip (mod or DLC) from your phone, choose the instance and type, then Install.</string>
-    <string name="install_content_multi">Several mods at once: put their folders into one .zip and install it as MODS. Not tested yet with big packs of heavy mods: a very large zip may run into the phone\'s memory or other limits — if it fails, split it into a few smaller zips.</string>
+    <string name="install_content_multi">Multiple mods at once: pack their folders into one .zip and install as MODS. Large packs are untested and may hit device limits — split into smaller zips if it fails.</string>
     <string name="install_content_instance">Install into instance</string>
     <string name="install_content_mod">MODS</string>
     <string name="install_content_dlc">DLC</string>
@@ -224,7 +224,7 @@
 
     <!-- Download screen -->
     <string name="download_game_title">Download RimWorld from Steam</string>
-    <string name="download_version_note">Downloads the Linux build as a .zip into Download/RimDroid, then creates an instance from it — no Termux, no PC. Needs \"All files access\".</string>
+    <string name="download_version_note">Downloads the Linux build as a .zip into Download/RimDroid, then creates an instance from it. Needs \"All files access\".</string>
     <string name="download_version_label">Game version</string>
     <string name="download_version_16">RimWorld 1.6</string>
     <string name="download_version_17">RimWorld 1.7</string>
@@ -285,7 +285,7 @@
     <string name="download_cancel">Cancel download</string>
     <string name="download_cancel_confirm">Cancel the download in progress?</string>
     <string name="zink_zfa_label">Zink ZFA (Vulkan, recommended)</string>
-    <string name="mobileglues_label">MobileGlues (GL over GLES — experimental, no Vulkan)</string>
+    <string name="mobileglues_label">MobileGlues (GL over GLES, experimental)</string>
     <string name="debug_mode">Debug mode (verbose log)</string>
     <string name="env_vars_hint">KEY=VALUE pairs (space-separated), applied on launch and overriding the defaults. For diagnostics tests — leave empty unless you know what you\'re doing. </string>
     <string name="env_vars_hint_example">e.g. BOX64_DYNAREC_ALIGNED_ATOMICS=1</string>
@@ -371,9 +371,9 @@
     <string name="mod_delete_confirm">Delete</string>
     <string name="mods_sort">Sort</string>
     <string name="mods_install_zip">Install ZIP</string>
-    <string name="mods_enable_all">Enable all shown</string>
-    <string name="mods_disable_all">Disable all shown</string>
-    <string name="mods_disable_all_confirm">Disable all %1$d mods shown? Core and the DLC stay on. The load order of the mods is lost; enabling them again adds them at the end — use Sort afterwards.</string>
+    <string name="mods_enable_all">Enable</string>
+    <string name="mods_disable_all">Disable</string>
+    <string name="mods_disable_all_confirm">Disable all %1$d mods shown? Core and the DLC stay on. The load order of the mods will be lost.</string>
     <string name="mods_enabled_n">%1$d mods enabled. Press Sort to put them in order.</string>
     <string name="mods_sort_hint">Sort orders the active mods by the rules their authors give. Drag a mod by ≡ to move it; long-press for top / bottom.</string>
     <string name="mods_sort_title">Load order</string>
@@ -492,16 +492,16 @@
     <string name="transfer_import">Import</string>
     <string name="transfer_export">Export</string>
     <string name="transfer_saves">Saves</string>
-    <string name="transfer_saves_hint">A zip of this instance\'s saves: to keep, or to move to another instance or phone. Saves with the same names are replaced on import.</string>
+    <string name="transfer_saves_hint">This instance\'s saves (.zip). Importing replaces saves with the same names.</string>
     <string name="transfer_mods">Mods</string>
-    <string name="transfer_mods_hint">Import: one or more mod .zip files. Export: every downloaded mod of this instance in one .zip, which installs whole here or on another phone.</string>
+    <string name="transfer_mods_hint">This instance\'s downloaded mods (.zip). Export packs them into one file. Importing accepts one or more mod .zips.</string>
     <string name="transfer_mods_exported">Mods exported: %1$d</string>
     <string name="transfer_settings">Game settings</string>
-    <string name="transfer_settings_hint">Options, keys, the mod list and mod settings. Import replaces the instance\'s current ones.</string>
+    <string name="transfer_settings_hint">This instance\'s options, keybindings, mod list, and mod settings. Importing replaces current settings.</string>
     <string name="transfer_controls">On-screen controls</string>
-    <string name="transfer_controls_hint">The instance\'s controls layout as a .json. Icons are not included: on another phone the buttons show labels until an icon pack is applied there.</string>
-    <string name="transfer_device">For the whole phone</string>
-    <string name="transfer_device_hint">The custom Vulkan driver and the button icon packs belong to the phone, not to an instance.</string>
+    <string name="transfer_controls_hint">This instance\'s controls layout (.json, no icons). Importing replaces the current layout (buttons show labels until an icon pack is applied).</string>
+    <string name="transfer_device">Driver &amp; Icon Packs</string>
+    <string name="transfer_device_hint">The custom Vulkan driver and button icon packs are shared globally across all instances on this phone.</string>
     <string name="transfer_driver_button">Custom driver</string>
     <string name="transfer_icons_button">Icons</string>
     <string name="projects_title">Other projects</string>

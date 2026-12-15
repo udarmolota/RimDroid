@@ -285,7 +285,7 @@
     <string name="download_cancel">Cancel download</string>
     <string name="download_cancel_confirm">Cancel the download in progress?</string>
     <string name="zink_zfa_label">Zink ZFA (Vulkan, recommended)</string>
-    <string name="mobileglues_label">MobileGlues (GL over GLES, experimental)</string>
+    <string name="mobileglues_label">MobileGlues (GL over GLES, experimental, no Vulkan)</string>
     <string name="debug_mode">Debug mode (verbose log)</string>
     <string name="env_vars_hint">KEY=VALUE pairs (space-separated), applied on launch and overriding the defaults. For diagnostics tests — leave empty unless you know what you\'re doing. </string>
     <string name="env_vars_hint_example">e.g. BOX64_DYNAREC_ALIGNED_ATOMICS=1</string>
@@ -371,9 +371,9 @@
     <string name="mod_delete_confirm">Delete</string>
     <string name="mods_sort">Sort</string>
     <string name="mods_install_zip">Install ZIP</string>
-    <string name="mods_enable_all">Enable</string>
-    <string name="mods_disable_all">Disable</string>
-    <string name="mods_disable_all_confirm">Disable all %1$d mods shown? Core and the DLC stay on. The load order of the mods will be lost.</string>
+    <string name="mods_enable_all">Enable all shown</string>
+    <string name="mods_disable_all">Disable all shown</string>
+    <string name="mods_disable_all_confirm">Disable all %1$d mods shown?\nCore and the DLC stay on. The load order of the mods will be lost; enabling them again adds them at the end — use Sort afterwards.</string>
     <string name="mods_enabled_n">%1$d mods enabled. Press Sort to put them in order.</string>
     <string name="mods_sort_hint">Sort orders the active mods by the rules their authors give. Drag a mod by ≡ to move it; long-press for top / bottom.</string>
     <string name="mods_sort_title">Load order</string>

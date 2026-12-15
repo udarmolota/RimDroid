@@ -6,8 +6,6 @@
      RimWorld's own pt-BR translation calls pawns "colonos" — keep that so the wording matches the game. -->
 <resources>
     <string name="launch">Iniciar</string>
-    <string name="stop">Parar</string>
-    <string name="install_instance">Instalar instância (ZIP)…</string>
     <string name="no_instances">Nenhuma instância instalada</string>
     <string name="choose_instance_prompt">— Escolha uma instância —</string>
     <string name="choose_instance_first">Escolha a instância onde instalar</string>
@@ -21,7 +19,6 @@
     <string name="delete_instance_confirm">Excluir a instância \"%1$s\" e todos os seus arquivos? Isso não pode ser desfeito.</string>
     <string name="log">Registro</string>
     <string name="renderer">Renderizador</string>
-    <string name="renderer_info">Por enquanto o RimDroid só renderiza pelo Zink ZFA.</string>
     <string name="vulkan_driver">Driver Vulkan</string>
     <string name="vulkan_driver_hint">Escolha o driver que corresponde à sua GPU: aparelhos que não são Snapdragon devem usar o driver do sistema. Se não funcionar, tente outro.</string>
     <string name="driver_recommend">Driver recomendado (detectar GPU)</string>
@@ -43,10 +40,7 @@
     <string name="cloud_saves_log_kept">Mantida a cópia deste celular: %1$s</string>
     <string name="cloud_saves_place_done">Pronto: %1$d copiados, %2$d sem alteração.</string>
     <string name="cloud_saves_clash_title">%1$s já existe aqui</string>
-    <string name="cloud_saves_clash_msg">Neste celular: %1$s
-Na nuvem: %2$s
-
-%3$s</string>
+    <string name="cloud_saves_clash_msg">Neste celular: %1$s\nNa nuvem: %2$s\n\n%3$s</string>
     <string name="cloud_saves_clash_cloud_newer">A cópia da nuvem é mais recente.</string>
     <string name="cloud_saves_clash_local_newer">A cópia deste celular é mais recente.</string>
     <string name="cloud_saves_clash_replace">Usar a da nuvem</string>
@@ -71,10 +65,7 @@ Na nuvem: %2$s
     <string name="reverse_landscape_hint">Inverte o jogo para o outro modo paisagem; continua fixo, sem rotação livre. Ative se o seu controle ou suporte segura o celular de cabeça para baixo.</string>
     <string name="compat_mode_label">Modo de compatibilidade</string>
     <string name="compat_mode_hint">Ative se o jogo não iniciar (tela preta ou travado no carregamento). Fica um pouco mais lento, mas ajuda a abrir em alguns aparelhos.</string>
-    <string name="native_mono_label">Mono ARM64 nativo (experimental)</string>
-    <string name="native_mono_hint">Executa o código do próprio jogo nativamente em vez de emular x86. Costuma ser mais rápido e fluido em velocidades altas, sobretudo em colônias grandes. Apenas RimWorld 1.6. Experimental: faça antes um backup dos seus saves e desative se algo der errado.</string>
     <string name="haptic_label">Vibrar ao tocar um botão</string>
-    <string name="audio_label">Som do jogo</string>
     <string name="hud_label">Na tela durante o jogo</string>
     <string name="hud_off">Desligado</string>
     <string name="hud_fps">FPS</string>
@@ -93,19 +84,13 @@ Na nuvem: %2$s
     <string name="fps_cap_60">60 FPS</string>
     <string name="fps_cap_off">Sem limite</string>
     <string name="render_res_label">Resolução de renderização</string>
-    <string name="render_res_relative">Tela cheia</string>
-    <string name="render_res_fixed_169">Bordas pretas 1366×768 — a mais rápida</string>
     <string name="render_res_fullscreen">tela cheia</string>
     <string name="render_res_black_margins">bordas pretas</string>
     <string name="render_res_hint">Menor = mais FPS em GPUs fracas e interface maior. Nativa = mais nítida.</string>
     <string name="driver_recommend_result">GPU: %1$s → %2$s</string>
-    <string name="driver_auto_set_title">Driver recomendado aplicado</string>
-    <string name="driver_auto_set">GPU detectada: %1$s.\n\nO driver Vulkan recomendado foi aplicado a esta instância: %2$s.\n\nSe aparecer tela preta ou artefatos, troque nas configurações da instância (o ícone de engrenagem no cartão dela).</string>
-    <string name="nav_import_mods">Importar mods (ZIP)…</string>
     <string name="nav_updates">Novas versões (GitHub)</string>
     <string name="nav_bug_report">Relatar um problema</string>
     <string name="nav_wiki">Wiki</string>
-    <string name="wiki_more">Mais na wiki</string>
     <string name="launcher_empty_title">Por onde começar</string>
     <string name="launcher_empty_quick_start">Início rápido</string>
     <string name="launcher_empty_steam">Baixar da Steam</string>
@@ -114,14 +99,12 @@ Na nuvem: %2$s
     <!-- Drawer footer icon labels (accessibility) -->
     <string name="link_x">RimDroid no X</string>
     <string name="link_reddit">RimDroid no Reddit</string>
-    <string name="link_support">Apoiar o desenvolvedor</string>
     <string name="link_soon">Em breve</string>
     <string name="bug_report_subject">RIMDROID REPORT %1$s</string>
     <string name="bug_report_body">Olá, tenho um novo relato de problema.\n\nDescrição: \n\n\n---\n%1$s</string>
     <!-- Support dialog (heart icon). ko-fi link is made clickable at runtime. -->
     <string name="donate_title">Apoiar o desenvolvimento</string>
     <string name="donate_message">Gostou do RimDroid e quer apoiar o projeto?\n\nCriado e mantido por: ko-fi.com/udarmolota\n\nCada contribuição ajuda o trabalho a continuar. Obrigado! ❤</string>
-    <string name="on_screen_controls">Controles na tela</string>
     <string name="edit_controls">Editar controles na tela</string>
     <string name="editor_bg_set">Fundo</string>
     <string name="editor_bg_clear">Sem fundo</string>
@@ -130,7 +113,6 @@ Na nuvem: %2$s
     <string name="editor_grid_off">Grade: não</string>
     <string name="editor_add">Adicionar</string>
     <string name="nav_icon_packs">Ícones dos botões</string>
-    <string name="nav_controls_transfer">Importar / exportar controles</string>
     <string name="icon_packs_title">Pacotes de ícones</string>
     <string name="icon_packs_note">Imagens para todos os botões na tela de uma vez, no lugar dos rótulos. Escolha a instância e toque em Aplicar ao lado de um pacote; os botões para os quais o pacote não tem imagem mantêm o rótulo. Para um botão só: o editor de controles, Ícones.</string>
     <string name="icon_packs_howto">Como fazer o seu próprio pacote</string>
@@ -149,17 +131,11 @@ Na nuvem: %2$s
     <string name="icon_packs_delete_confirm">Apagar o pacote «%1$s»? Os botões que já mostram as imagens dele as mantêm.</string>
     <string name="icon_packs_imported">Pacote «%1$s» importado: %2$d imagens</string>
     <string name="icon_packs_import_failed">Não foi possível importar o pacote: %1$s</string>
-    <string name="controls_transfer_import_title">Importar um layout</string>
-    <string name="controls_transfer_import_hint">Um .json de controles exportado do RimDroid. Substitui os controles na tela desta instância.</string>
     <string name="controls_transfer_import">Importar…</string>
     <string name="controls_transfer_import_confirm">Substituir os controles na tela de %1$s por %2$s?</string>
-    <string name="controls_transfer_export_title">Exportar o layout</string>
-    <string name="controls_transfer_export_hint">Salva os controles na tela desta instância como .json, para guardar ou compartilhar. Os ícones não vão junto: em outro celular os botões mostram os rótulos até que um pacote de ícones seja aplicado lá.</string>
-    <string name="controls_transfer_export">Exportar…</string>
     <string name="controls_imported">Layout de controles importado em %1$s. Abra o jogo de novo para vê-lo.</string>
     <string name="controls_import_failed">Não foi possível importar o layout: %1$s</string>
     <string name="controls_exported">Layout de controles exportado</string>
-    <string name="controls_export_failed">Não foi possível exportar o layout: %1$s</string>
     <string name="editor_icons_remove">Remover os ícones de todos os botões</string>
     <string name="editor_icons_removed">Ícones removidos de %1$d botões</string>
     <string name="icon_packs_unapply">Remover</string>
@@ -217,7 +193,6 @@ Na nuvem: %2$s
     <string name="install_content_note">Escolha um .zip (mod ou DLC) do seu celular, selecione a instância e o tipo, e toque em Instalar.</string>
     <string name="install_content_multi">Vários mods de uma vez: coloque as pastas deles em um único .zip e instale como MODS. Ainda não foi testado com pacotes grandes de mods pesados: um .zip muito grande pode esbarrar na memória do celular ou em outros limites; se falhar, divida em alguns .zip menores.</string>
     <string name="install_content_instance">Instalar na instância</string>
-    <string name="install_content_type">Tipo</string>
     <string name="install_content_mod">MODS</string>
     <string name="install_content_dlc">DLC</string>
     <string name="install_content_pick">Escolher arquivo ZIP</string>
@@ -249,11 +224,9 @@ Na nuvem: %2$s
     <string name="gog_check_library">Verificar biblioteca</string>
     <string name="gog_sign_out">Sair</string>
     <string name="gog_checking">Lendo a biblioteca…</string>
-    <string name="gog_probe_owned">%1$d produtos na conta</string>
     <string name="gog_probe_failed">Não foi possível ler a biblioteca: %1$s</string>
     <string name="gog_download">Baixar</string>
     <string name="gog_needs_all_files">Os downloads vão para a pasta pública Download/RimDroid, que exige acesso a todos os arquivos. Conceda o acesso e tente de novo.</string>
-    <string name="gog_saved_to">Salvo em Download/RimDroid/%1$s\n\nJá dá para criar uma instância com ele. O arquivo continua lá, então dá para reinstalar sem baixar de novo.</string>
     <string name="gog_create_instance">Criar uma instância</string>
     <string name="gog_scanning">Verificando a sua biblioteca — %1$d de %2$d</string>
     <string name="gog_no_rimworld">Não há RimWorld nesta conta — mostrando todos os jogos com instalador para Linux.</string>
@@ -289,12 +262,9 @@ Na nuvem: %2$s
     <string name="download_mods_browser_start">Obter link de download (navegador)</string>
     <string name="download_cancel">Cancelar o download</string>
     <string name="download_cancel_confirm">Cancelar o download em andamento?</string>
-    <string name="gl4es_label">GL4ES (compatível, GPUs antigas)</string>
     <string name="zink_zfa_label">Zink ZFA (Vulkan, recomendado)</string>
-    <string name="zink_osmesa_label">Zink OSMesa (Vulkan, alternativa)</string>
     <string name="mobileglues_label">MobileGlues (GL sobre GLES — experimental, sem Vulkan)</string>
     <string name="debug_mode">Modo de depuração (registro detalhado)</string>
-    <string name="env_vars_title">Avançado: variáveis de inicialização extras</string>
     <string name="env_vars_hint">Pares CHAVE=VALOR (separados por espaços), aplicados ao iniciar e com prioridade sobre os valores padrão. Para testes de diagnóstico: deixe vazio se não souber o que está fazendo. </string>
     <string name="env_vars_hint_example">ex.: BOX64_DYNAREC_ALIGNED_ATOMICS=1</string>
 
@@ -302,16 +272,10 @@ Na nuvem: %2$s
     <string name="card_video">Vídeo</string>
     <string name="card_fps">Fluidez</string>
     <string name="card_controls">Controles</string>
-    <string name="card_sound">Som</string>
     <string name="card_advanced">Avançado</string>
-    <string name="sound_generate">Instalar o som do jogo</string>
-    <string name="sound_generate_note">O som do jogo é instalado como um mod separado por causa de problemas do decodificador. A chave abaixo liga e desliga esse mod. Com o som ligado, o jogo demora um pouco mais para carregar.</string>
-    <string name="sound_installing_title">Instalando o som</string>
-    <string name="sound_generate_toast">Pode levar até 2 minutos. Você pode continuar usando o app.</string>
     <string name="sound_done">Pacote de som pronto! Ative \"Som do jogo\" nas Configurações para usar.</string>
     <string name="sound_failed">Falha ao gerar o pacote de som. Veja Download/_fmod_spike_result.txt.</string>
     <string name="env_section_header">Variáveis de ambiente</string>
-    <string name="steam_spike_label">Teste de login na Steam (QR)</string>
     <string name="steam_dl_label">Teste de download da Steam (RimWorld)</string>
     <string name="pick_zip">Escolher arquivo ZIP</string>
     <string name="install">Instalar</string>
@@ -378,7 +342,6 @@ Na nuvem: %2$s
     <string name="mods_game_running">O jogo está aberto: feche-o para mudar os mods. Ao sair, o jogo salva a própria lista de mods.</string>
     <string name="mods_no_config">Inicie o jogo uma vez para ligar e desligar mods aqui.</string>
     <string name="mods_not_installed">Não instalado: está na lista, mas a pasta não existe</string>
-    <string name="mods_wrong_version">Não é para %1$s</string>
     <string name="mods_made_for_note">O autor não marcou o RimWorld %1$s. Muitos desses mods funcionam mesmo assim; se algo quebrar, comece por eles.</string>
     <string name="mods_switch_failed">Não foi possível mudar a lista de mods</string>
     <string name="mods_author">Autor: %1$s</string>
@@ -417,18 +380,8 @@ Na nuvem: %2$s
     <string name="mods_move_down">Descer</string>
     <string name="mods_move_bottom">Mover para o fim</string>
     <string name="mods_drag">Arrastar para mudar a ordem de carregamento</string>
-    <string name="nav_saves_transfer">Importar / exportar jogos salvos</string>
-    <string name="nav_settings_transfer">Importar / exportar configurações</string>
-    <string name="saves_transfer_import_title">Importar jogos salvos</string>
-    <string name="saves_transfer_import_hint">Um zip de jogos salvos exportado do RimDroid. Jogos salvos com o mesmo nome nesta instância são substituídos.</string>
     <string name="saves_transfer_import_confirm">Importar %1$s para os jogos salvos de %2$s? Os de mesmo nome são substituídos.</string>
-    <string name="saves_transfer_export_title">Exportar jogos salvos</string>
-    <string name="saves_transfer_export_hint">Salva os jogos salvos desta instância em um zip, para backup ou para levá-los a outra instância ou outro celular.</string>
-    <string name="settings_transfer_import_title">Importar configurações</string>
-    <string name="settings_transfer_import_hint">Um zip de configurações exportado do RimDroid. Substitui as configurações do jogo desta instância: opções, teclas, a lista de mods e as configurações dos mods.</string>
     <string name="settings_transfer_import_confirm">Importar %1$s para as configurações do jogo de %2$s? As atuais, incluindo a lista de mods, são substituídas.</string>
-    <string name="settings_transfer_export_title">Exportar configurações</string>
-    <string name="settings_transfer_export_hint">Salva as configurações do jogo desta instância (opções, teclas, a lista de mods e as configurações dos mods) em um zip.</string>
     <string name="transfer_exported">Exportado: %1$s (%2$d KB)</string>
     <string name="transfer_export_failed">Falha ao exportar: %1$s</string>
     <string name="transfer_imported">Restaurado: %1$s → %2$s</string>

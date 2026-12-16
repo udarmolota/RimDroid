@@ -274,6 +274,40 @@ public class InputControlsView extends View {
         }
     }
 
+    /** Toggle a tap-replace mouse button on/off (mutually exclusive across mouse buttons). */
+    public void toggleTapMouseButton(ButtonElement target) {
+        boolean next = !target.isToggledOn();
+        for (ControlElement el : elements) {
+            if (el instanceof ButtonElement) {
+                ButtonElement b = (ButtonElement) el;
+                if (b.isTapReplace() && b.getBinding().kind == Binding.Kind.MOUSE) {
+                    b.setToggledOn(false);
+                }
+            }
+        }
+        target.setToggledOn(next);
+        invalidate();
+    }
+
+    /** Active tap-replace mouse button code (1/2/3), or 0 if none. */
+    public int getActiveTapReplaceButton() {
+        for (ControlElement el : elements) {
+            if (el instanceof ButtonElement) {
+                ButtonElement b = (ButtonElement) el;
+                if (b.isMouseReplaceActive()) {
+                    return b.getBinding().code;
+                }
+            }
+        }
+        return 0;
+    }
+
+    /** Mouse button code to inject for a bare tap (1 = left by default). */
+    public int getTapMouseButton() {
+        int code = getActiveTapReplaceButton();
+        return code != 0 ? code : 1;
+    }
+
     /** Quick press+release of a binding at the cursor (used by mouse-stick tap). */
     public void tapCursor(Binding b) {
         inject(b, true);

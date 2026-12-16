@@ -358,12 +358,12 @@ public class NativeGameOverlay extends FrameLayout
         hovering = false;
         placeDragging = false;
         if (placeMode != 1) { hasPreview = false; previewCell = -1; }
-        if (placeMode == 1 && !isEdgeTap(x, y)) touch(bx(x), by(y));
+        if (placeMode == 1 && controls.getActiveTapReplaceButton() == 0 && !isEdgeTap(x, y)) touch(bx(x), by(y));
     }
 
     /** Placing on MOVE; true when it took the move (no panning then). */
     private boolean placingMove(MotionEvent e) {
-        if (placeMode == 0 || longPressFired) return false;
+        if (placeMode == 0 || longPressFired || (!placeDragging && controls.getActiveTapReplaceButton() != 0)) return false;
         float d = getResources().getDisplayMetrics().density;
         float x = e.getX(), y = e.getY();
         boolean moved = Math.hypot(x - tapDownX, y - tapDownY) > 6 * d;
@@ -393,6 +393,7 @@ public class NativeGameOverlay extends FrameLayout
             placeDragging = false;
             return true;
         }
+        if (controls.getActiveTapReplaceButton() != 0) return false;
         if (hovering) { latchPreviewCell(); return true; }      // the ghost stays where the finger left it
         int raw = com.rimdroid.game.NativeInput.placingMode();
         if (isEdgeTap(tapDownX, tapDownY)) {
@@ -409,12 +410,14 @@ public class NativeGameOverlay extends FrameLayout
         return true;
     }
 
-    // As GameActivity: a quick tap is a left click, a finger held still a right click, a one-finger
-    // drag pans the camera (held arrow keys; the world follows the finger), a pinch is the wheel.
+    // As GameActivity: a tap is a left click (or active tap-replace button), a held finger is a
+    // right click, a one-finger drag holds the tap-replace button or pans the camera (held arrow
+    // keys; the world follows the finger), and two fingers pinch-zoom or middle-drag pan.
     private static final long LONG_PRESS_MS = 350;
     private ScaleGestureDetector scaleDetector;
     private boolean scaling, tapMoved, longPressFired, panGestureOwned;
     private float tapDownX, tapDownY, lastPanX, lastPanY;
+    private int dragBtnPressed;   // tap-replace mouse button held during drag (0 = none)
     private long tapDownT;
     private final boolean[] panHeld = new boolean[4];   // 0 = up, 1 = right, 2 = down, 3 = left
     private static final Binding[] PAN_KEYS = { Binding.KEY_UP, Binding.KEY_RIGHT, Binding.KEY_DOWN, Binding.KEY_LEFT };
@@ -520,7 +523,9 @@ public class NativeGameOverlay extends FrameLayout
                 lastPanX = e.getX(); lastPanY = e.getY();
                 tapMoved = false; longPressFired = false; panGestureOwned = true;
                 ui.removeCallbacks(longPressRunnable);
-                ui.postDelayed(longPressRunnable, LONG_PRESS_MS);
+                // Skip long-press right-click while tap-replace is active.
+                if (controls.getActiveTapReplaceButton() == 0)
+                    ui.postDelayed(longPressRunnable, LONG_PRESS_MS);
                 placingDown(e.getX(), e.getY());
                 return true;
             case MotionEvent.ACTION_MOVE: {
@@ -531,7 +536,17 @@ public class NativeGameOverlay extends FrameLayout
                     if (!tapMoved) ui.removeCallbacks(longPressRunnable);   // a drag, not a long press
                     tapMoved = true;
                 }
-                if (tapMoved && dragPanEnabled) {
+                int rep = controls.getActiveTapReplaceButton();
+                if (tapMoved && rep != 0) {
+                    if (dragBtnPressed == 0) {
+                        dragBtnPressed = rep;
+                        int bx = gameX(tapDownX) - boxLeft, by = gameY(tapDownY) - boxTop;
+                        touch(bx, by);
+                        button(dragBtnPressed, true, bx, by);
+                    }
+                    lastPanX = e.getX(); lastPanY = e.getY();
+                    touch(gameX(lastPanX) - boxLeft, gameY(lastPanY) - boxTop);
+                } else if (tapMoved && dragPanEnabled) {
                     // Only while the finger really slides: a displaced but still finger must not keep
                     // the camera accelerating.
                     boolean sliding = Math.abs(e.getX() - lastPanX) + Math.abs(e.getY() - lastPanY) > 2 * d;
@@ -552,7 +567,7 @@ public class NativeGameOverlay extends FrameLayout
                 placeMode = 0;
                 if (panGestureOwned && !tapMoved && !scaling && !longPressFired
                         && System.currentTimeMillis() - tapDownT < 250)
-                    click(1, gameX(tapDownX), gameY(tapDownY));
+                    click(controls.getTapMouseButton(), gameX(tapDownX), gameY(tapDownY));
                 panGestureOwned = false;
                 return true;
             case MotionEvent.ACTION_CANCEL:
@@ -582,6 +597,10 @@ public class NativeGameOverlay extends FrameLayout
     }
 
     private void releasePan() {
+        if (dragBtnPressed != 0) {
+            button(dragBtnPressed, false, gameX(lastPanX) - boxLeft, gameY(lastPanY) - boxTop);
+            dragBtnPressed = 0;
+        }
         ui.removeCallbacks(panIdleRelease);
         for (int i = 0; i < 4; i++) setPan(i, false);
     }

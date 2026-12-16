@@ -525,4 +525,5 @@
     <string name="mods_update_download">下载</string>
     <string name="hide_cursor_on_touch_label">触屏时隐藏虚拟光标</string>
     <string name="hide_cursor_on_touch_hint">直接触屏时隐藏摇杆或触控板的虚拟光标。如果你用屏幕摇杆操作，建议保持关闭。</string>
+    <string name="editor_prop_tap_replace">替换屏幕点击</string>
 </resources>

@@ -336,7 +336,9 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
     private com.rimdroid.input.MouseKeyboardHandler mouseKb;  // physical mouse + keyboard -> SDL injection
     private String instanceName;   // the launched instance (null for the smoke test)
     private final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
-    private float tapDownX, tapDownY; private long tapDownT; private boolean tapMoved;
+    private float tapDownX, tapDownY;
+    private int dragBtnPressed;   // tap-replace mouse button held during drag (0 = none)
+    private long tapDownT; private boolean tapMoved;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -654,7 +656,9 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
                 panGestureOwned = true;     // we received this gesture's DOWN → it's a real map touch
                 longPressFired = false;
                 ui.removeCallbacks(longPressRunnable);
-                ui.postDelayed(longPressRunnable, LONG_PRESS_MS);   // held-still finger → right-click
+                // Skip long-press right-click while tap-replace is active.
+                if (controls == null || controls.getActiveTapReplaceButton() == 0)
+                    ui.postDelayed(longPressRunnable, LONG_PRESS_MS);   // held-still finger → right-click
                 return true;
             case MotionEvent.ACTION_MOVE: {
                 if (!panGestureOwned) return true;   // leaked MOVE from a button press → never pan
@@ -665,7 +669,15 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
                     if (!tapMoved) ui.removeCallbacks(longPressRunnable);   // it's a drag, not a long-press
                     tapMoved = true;
                 }
-                if (tapMoved && dragPanEnabled) {
+                int rep = controls != null ? controls.getActiveTapReplaceButton() : 0;
+                if (tapMoved && rep != 0) {
+                    if (dragBtnPressed == 0) {
+                        dragBtnPressed = rep;
+                        try { buttonInput(dragBtnPressed, 1, gameX(tapDownX), gameY(tapDownY)); } catch (UnsatisfiedLinkError ig) {}
+                    }
+                    lastPanX = e.getX(); lastPanY = e.getY();
+                    try { touchInput(0, gameX(lastPanX), gameY(lastPanY)); } catch (UnsatisfiedLinkError ig) {}
+                } else if (tapMoved && dragPanEnabled) {
                     // Only pan if the finger actually MOVED since last frame (gate out jitter); a
                     // displaced-but-still finger must NOT keep the camera accelerating.
                     boolean sliding = Math.abs(e.getX() - lastPanX) + Math.abs(e.getY() - lastPanY) > 2 * d;
@@ -687,9 +699,10 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
                 if (panGestureOwned && !tapMoved && !scaling && !longPressFired
                         && System.currentTimeMillis() - tapDownT < 250) {
                     final int gx = gameX(tapDownX), gy = gameY(tapDownY);
+                    final int btn = controls != null ? controls.getTapMouseButton() : 1;
                     try {
-                        buttonInput(1, 1, gx, gy);   // direct tap = left click at finger
-                        ui.postDelayed(() -> buttonInput(1, 0, gx, gy), 50);
+                        buttonInput(btn, 1, gx, gy);   // tap = left click or tap-replace
+                        ui.postDelayed(() -> buttonInput(btn, 0, gx, gy), 50);
                     } catch (UnsatisfiedLinkError ig) {}
                 }
                 panGestureOwned = false;
@@ -764,6 +777,10 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
     }
 
     private void releasePan() {
+        if (dragBtnPressed != 0) {
+            try { buttonInput(dragBtnPressed, 0, gameX(lastPanX), gameY(lastPanY)); } catch (UnsatisfiedLinkError ig) {}
+            dragBtnPressed = 0;
+        }
         ui.removeCallbacks(panIdleRelease);
         for (int i = 0; i < 4; i++) setPan(i, false);
     }

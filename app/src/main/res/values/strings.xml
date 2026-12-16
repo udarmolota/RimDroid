@@ -542,4 +542,5 @@
     <string name="mods_update_download">Download</string>
     <string name="hide_cursor_on_touch_label">Hide drawn cursor on touch</string>
     <string name="hide_cursor_on_touch_hint">Hides the stick/touchpad cursor on finger touch. Leave off if you aim with the on-screen stick.</string>
+    <string name="editor_prop_tap_replace">Replace screen tap</string>
 </resources>

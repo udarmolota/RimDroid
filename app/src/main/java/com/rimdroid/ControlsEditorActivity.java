@@ -206,12 +206,24 @@ public class ControlsEditorActivity extends Activity implements InputControlsVie
         if (el instanceof ButtonElement) {
             ButtonElement b = (ButtonElement) el;
             addBindingSpinner("Action", b.getBinding(), binding -> {
+                if (binding == b.getBinding()) return;   // ignore initial selection to avoid loop
                 b.setBinding(binding);
+                if (binding.kind != Binding.Kind.MOUSE) b.setTapReplace(false);
                 com.rimdroid.input.IconPacks.followPack(this, controls, b);   // the pack's icon for the new action
+                buildPanel(b);
             });
             addText("Label", b.getText(), b::setText);
             addShapeChoice(b);
-            addCheckbox("Toggle (latch on/off)", b.isToggle(), b::setToggle);
+            addCheckbox("Toggle (latch on/off)", b.isToggle(), t -> {
+                b.setToggle(t);
+                if (t && b.isTapReplace()) { b.setTapReplace(false); buildPanel(b); }
+            });
+            if (b.getBinding().kind == Binding.Kind.MOUSE) {
+                addCheckbox(getString(R.string.editor_prop_tap_replace), b.isTapReplace(), r -> {
+                    b.setTapReplace(r);
+                    if (r && b.isToggle()) { b.setToggle(false); buildPanel(b); }
+                });
+            }
             addIconRow(b);
         } else if (el instanceof MouseStickElement) {
             MouseStickElement m = (MouseStickElement) el;

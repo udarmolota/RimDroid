@@ -192,6 +192,8 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         String instanceName = getIntent().getStringExtra(EXTRA_INSTANCE);
         InstanceSettings settings = instanceName != null ? new InstanceSettings(instanceName) : null;
         dragPan = settings == null || settings.isDragPan();
+        hideCursorOnTouch = settings != null && settings.isHideCursorOnTouch();
+        blockTouchInput = settings != null && settings.isBlockTouchInput();
         float refresh = useFastestRefreshRate(settings != null ? settings.getFpsCap() : 0);
         surface = new android.view.SurfaceView(this);
         // The instance's render size (Settings: render scale or a black-margin preset), as on the 1.6
@@ -232,6 +234,9 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         TouchInput touch = new TouchInput();
         android.view.ScaleGestureDetector pinch = new android.view.ScaleGestureDetector(this, touch);
         surface.setOnTouchListener((v, e) -> {
+            // Block bare-screen finger/stylus; mouse (TOOL_TYPE_MOUSE) and controls stay active.
+            if (blockTouchInput && com.rimdroid.input.InputControlsView.isTouchOrStylus(e))
+                return true;
             // The log strip opens on a 2 s press in the top-left corner: a tap there opened it by
             // accident (the game's resource list sits there), and the open strip covered the corner,
             // so the same tap could never close it (player report, 2026-11-12). A tap on the strip
@@ -243,12 +248,20 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
                     || (action == android.view.MotionEvent.ACTION_MOVE && (e.getX() > 120 || e.getY() > 120)))
                 v.removeCallbacks(showLogStrip);
             if (touch.onMouse(e)) return true;
+            // Release stylus state after UP/CANCEL so tap sees the held button.
+            int act = e.getActionMasked();
+            boolean after = act == android.view.MotionEvent.ACTION_UP || act == android.view.MotionEvent.ACTION_CANCEL;
+            if (!after && input != null) input.controls.onStylusMotion(e);
             pinch.onTouchEvent(e);
             touch.onTouch(e);
+            if (after && input != null) input.controls.onStylusMotion(e);
             return true;
         });
         // A mouse that moves with no button down and its wheel come as generic (hover/scroll) events.
-        surface.setOnGenericMotionListener((v, e) -> touch.onMouse(e));
+        surface.setOnGenericMotionListener((v, e) -> {
+            if (!blockTouchInput && input != null) input.controls.onStylusMotion(e);
+            return touch.onMouse(e);
+        });
         text = new TextView(this);
         text.setTypeface(Typeface.MONOSPACE);
         text.setTextSize(9);
@@ -380,6 +393,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         if (gamepad != null && e.isFromSource(android.view.InputDevice.SOURCE_GAMEPAD)
                 && (android.view.KeyEvent.isGamepadButton(e.getKeyCode()) || isDpad(e.getKeyCode()))
                 && gamepad.onKey(e)) return true;
+        if (!blockTouchInput && input != null && input.controls.onStylusKey(e)) return true;
         if (ClrInput.onKeyEvent(e)) return true;
         if (gamepad != null && gamepad.onKey(e)) return true;
         return super.dispatchKeyEvent(e);
@@ -393,6 +407,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
 
     // A controller's sticks and triggers (a mouse is the surface's own, TouchInput.onMouse).
     @Override public boolean onGenericMotionEvent(android.view.MotionEvent e) {
+        if (!blockTouchInput && input != null) input.controls.onStylusMotion(e);
         if (gamepad != null && gamepad.onMotion(e)) return true;
         return super.onGenericMotionEvent(e);
     }
@@ -577,8 +592,9 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
     }
 
     /**
-     * One finger is the mouse. A tap is a left click; a finger held still is a right click (orders
-     * menu). A finger that moves pans the map with the middle button held, as RimWorld does with a
+     * One finger is the mouse. A tap is a left click (or the active tap-replace mouse button); a
+     * finger held still is a right click (orders menu). A moving finger holds the active
+     * tap-replace button, or pans the map with the middle button held, as RimWorld does with a
      * mouse, so the map follows the finger one to one (Settings → "Drag the map to pan", on by
      * default; 1.7 had no finger panning at all, 2026-10-22); with that setting off it drags with
      * the left button held (box selection, sliders).
@@ -598,6 +614,10 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
      */
     /** Settings → "Drag the map to pan" (on by default), as on the 1.6 engines. */
     private boolean dragPan = true;
+    /** Settings → "Hide drawn cursor on touch" (off by default). */
+    private boolean hideCursorOnTouch = false;
+    /** Settings → "Block touch input" (off by default). */
+    private boolean blockTouchInput = false;
     /** Two-finger pan on every engine (ClrActivity, GameActivity, NativeGameOverlay). */
     static final boolean TWO_FINGER_PAN = true;
     /**
@@ -613,7 +633,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         private static final long LONG_PRESS_MS = 350;   // as on the other engines
         private static final float STEP = 1.12f;   // pinch scale change per wheel step
         private boolean pending, pressed, gesture, rightClicked;
-        private int dragButton;   // the button a moving finger holds: 2 middle (pan) or 0 left
+        private int dragButton;   // moving finger: 2 middle (pan), 0 left, or 1 right (tap-replace)
         private float downX, downY, scaleAcc = 1f;
         // Two-finger pan: the fingers' midpoint when the second one landed, and its latest position.
         private boolean twoPanning;
@@ -639,7 +659,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
             rightClicked = true;
             hasPreview = false; previewCell = -1;
             inMouse(1, 1, gx(downX), gy(downY));
-            inMouse(1, 0, gx(downX), gy(downY));
+            ui.postDelayed(() -> inMouse(1, 0, gx(downX), gy(downY)), 50);   // match click()/1.6
             input.controls.maybeHaptic();
         };
 
@@ -649,8 +669,6 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         // Touch positions are the surface's view pixels; the game's are its buffer's.
         private float gx(float x) { return surface.getWidth() > 0 && bufferW > 0 ? x * bufferW / surface.getWidth() : x; }
         private float gy(float y) { return surface.getHeight() > 0 && bufferH > 0 ? y * bufferH / surface.getHeight() : y; }
-
-        private void pressLeft() { press(0); }
 
         private void press(int button) {
             pending = false;
@@ -715,11 +733,13 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
          */
         private void click(float x, float y, boolean restorePreview) {
             pending = false;
+            int code = input != null ? input.controls.getTapMouseButton() : 1;
+            final int btn = code == 3 ? 1 : (code == 2 ? 2 : 0);
             final float tx = gx(x), ty = gy(y), px = previewX, py = previewY;
             pointerTo(x, y);
-            inMouse(0, 1, tx, ty);
+            inMouse(btn, 1, tx, ty);
             ui.postDelayed(() -> {
-                inMouse(0, 0, tx, ty);
+                inMouse(btn, 0, tx, ty);
                 if (restorePreview && (placingMode() & 3) == 1)
                     ui.postDelayed(() -> { if ((placingMode() & 3) == 1) pointerTo(px, py); }, 35);
             }, 50);
@@ -729,14 +749,17 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
             float x = e.getX(), y = e.getY();
             switch (e.getActionMasked()) {
                 case android.view.MotionEvent.ACTION_DOWN:
+                    if (hideCursorOnTouch && input != null) input.controls.setCursorVisible(false);
                     gesture = false; pressed = false; rightClicked = false; pending = true; hovering = false;
                     twoPanning = false;
                     placeMode = placingMode() & 3;
                     if (placeMode != 1) { hasPreview = false; previewCell = -1; }
                     downX = x; downY = y;                     // the clicks carry the finger's position
+                    int repDown = input != null ? input.controls.getActiveTapReplaceButton() : 0;
                     // Placing on the map: the ghost jumps to the finger at once.
-                    if (placeMode == 1 && !isEdgeTap(x, y)) pointerTo(x, y);
-                    ui.postDelayed(longPress, LONG_PRESS_MS);
+                    if (placeMode == 1 && repDown == 0 && !isEdgeTap(x, y)) pointerTo(x, y);
+                    // Skip long-press right-click while tap-replace is active.
+                    if (repDown == 0) ui.postDelayed(longPress, LONG_PRESS_MS);
                     break;
                 case android.view.MotionEvent.ACTION_POINTER_DOWN:
                     ui.removeCallbacks(longPress);
@@ -767,7 +790,8 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
                         break;
                     }
                     if (rightClicked) break;
-                    if (placeMode == 1) {
+                    int activeRep = input != null ? input.controls.getActiveTapReplaceButton() : 0;
+                    if (placeMode == 1 && activeRep == 0) {
                         // A single building: sliding moves its ghost, no button down.
                         if (pending && Math.hypot(x - downX, y - downY) > dp(6)) {
                             ui.removeCallbacks(longPress);
@@ -782,7 +806,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
                     }
                     if (pending && Math.hypot(x - downX, y - downY) > dp(placeMode == 2 ? 6 : 12)) {
                         ui.removeCallbacks(longPress);
-                        press(placeMode == 2 ? 0 : (dragPan ? 2 : 0));
+                        press(activeRep != 0 ? (activeRep == 3 ? 1 : (activeRep == 2 ? 2 : 0)) : (placeMode == 2 ? 0 : (dragPan ? 2 : 0)));
                     }
                     if (pressed) { lastX = x; lastY = y; pointerTo(x, y); }
                     break;
@@ -795,22 +819,25 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
                     if (!gesture && !rightClicked) {
                         if (hovering) {
                             latchPreviewCell();               // the ghost stays where the finger left it
-                        } else if (pending && placeMode == 1) {
-                            int raw = placingMode();
-                            if (isEdgeTap(downX, downY)) {
-                                click(downX, downY, hasPreview);
-                            } else if (hasPreview && previewCell >= 0 && (raw >>> 10) == previewCell
-                                    && Math.hypot(downX - previewX, downY - previewY) <= cellViewPx(raw) * 0.65f) {
-                                hasPreview = false; previewCell = -1;
-                                click(previewX, previewY, false);   // a tap on the ghost places it
-                            } else {
-                                pending = false;              // elsewhere on the map: the ghost moves there
-                                previewX = downX; previewY = downY; hasPreview = true;
-                                pointerTo(downX, downY);
-                                latchPreviewCell();
-                            }
                         } else if (pending) {
-                            pressLeft();                      // a tap
+                            int rep = input != null ? input.controls.getActiveTapReplaceButton() : 0;
+                            if (placeMode == 1 && rep == 0) {
+                                int raw = placingMode();
+                                if (isEdgeTap(downX, downY)) {
+                                    click(downX, downY, hasPreview);
+                                } else if (hasPreview && previewCell >= 0 && (raw >>> 10) == previewCell
+                                        && Math.hypot(downX - previewX, downY - previewY) <= cellViewPx(raw) * 0.65f) {
+                                    hasPreview = false; previewCell = -1;
+                                    click(previewX, previewY, false);   // a tap on the ghost places it
+                                } else {
+                                    pending = false;              // elsewhere on the map: the ghost moves there
+                                    previewX = downX; previewY = downY; hasPreview = true;
+                                    pointerTo(downX, downY);
+                                    latchPreviewCell();
+                                }
+                            } else {
+                                click(downX, downY, false);       // a tap
+                            }
                         }
                         release(x, y);
                     }

@@ -110,6 +110,16 @@ public class InstanceSettings {
         real.edit().putBoolean(pfx + "drag_pan", v).apply();
     }
 
+    // --- Hide the drawn virtual cursor (mouse-stick / touchpad) on direct finger touch. Default OFF
+    // so stick users do not lose their cursor after a tap; opt-in for touch-first play. ---
+    public boolean isHideCursorOnTouch() {
+        return real.getBoolean(pfx + "hide_cursor_on_touch", false);
+    }
+
+    public void setHideCursorOnTouch(boolean v) {
+        real.edit().putBoolean(pfx + "hide_cursor_on_touch", v).apply();
+    }
+
     // --- Mirrored (180°-rotated) landscape. Still a FIXED orientation, just the opposite one:
     // a USB-C gamepad cradle holds the phone in one physical pose, which may be the reverse of ours,
     // making the game unplayable for those users. Deliberately NOT sensor-based — free rotation

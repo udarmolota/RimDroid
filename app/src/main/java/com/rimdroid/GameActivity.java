@@ -411,6 +411,7 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
             com.rimdroid.InstanceSettings is = new com.rimdroid.InstanceSettings(instanceName);
             renderScale = is.getEffectiveRenderScale(sw, sh);
             dragPanEnabled = is.isDragPan();
+            hideCursorOnTouch = is.isHideCursorOnTouch();
             reverseLandscape = is.isReverseLandscape();
             fixedRes = is.getFixedResMode();
             try { nativeSetFpsCap(is.getFpsCap()); } catch (UnsatisfiedLinkError ignored) {}
@@ -645,7 +646,10 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
         float d = getResources().getDisplayMetrics().density;
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
+                if (hideCursorOnTouch && controls != null) controls.setCursorVisible(false);
                 tapDownX = e.getX(); tapDownY = e.getY(); tapDownT = System.currentTimeMillis(); tapMoved = false;
+                // Sync pointer to the finger before click or drag.
+                try { touchInput(0, gameX(tapDownX), gameY(tapDownY)); } catch (UnsatisfiedLinkError ig) {}
                 lastPanX = e.getX(); lastPanY = e.getY();
                 panGestureOwned = true;     // we received this gesture's DOWN → it's a real map touch
                 longPressFired = false;
@@ -676,12 +680,13 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
             }
             case MotionEvent.ACTION_UP:
                 releasePan();
+                endTwoPan();   // fallback if 2nd finger lifted first
                 ui.removeCallbacks(longPressRunnable);   // released → no long-press
                 // A quick tap = left click. If the long-press already fired a right-click, do NOT
                 // also left-click (that would double-act). tapMoved/scaling still exclude drags/pinch.
                 if (panGestureOwned && !tapMoved && !scaling && !longPressFired
                         && System.currentTimeMillis() - tapDownT < 250) {
-                    final int gx = gameX(e.getX()), gy = gameY(e.getY());
+                    final int gx = gameX(tapDownX), gy = gameY(tapDownY);
                     try {
                         buttonInput(1, 1, gx, gy);   // direct tap = left click at finger
                         ui.postDelayed(() -> buttonInput(1, 0, gx, gy), 50);
@@ -690,6 +695,7 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
                 panGestureOwned = false;
                 return true;
             case MotionEvent.ACTION_CANCEL:
+                endTwoPan();
                 releasePan();
                 ui.removeCallbacks(longPressRunnable);
                 panGestureOwned = false;
@@ -719,6 +725,7 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
     // press nudges the map to the top-left" bug). We only pan when we own the gesture from its DOWN.
     private boolean panGestureOwned;
     private boolean dragPanEnabled = true;   // per-instance (Settings → "Drag the map to pan")
+    private boolean hideCursorOnTouch;       // per-instance (Settings → "Hide drawn cursor on touch")
     private boolean reverseLandscape;        // per-instance (Settings → "Mirror the picture"); default OFF
 
     // Long-press = right-click. RimWorld uses right-click for context orders (move here, prioritise…),

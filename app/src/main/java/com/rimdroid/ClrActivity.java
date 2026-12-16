@@ -192,6 +192,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         String instanceName = getIntent().getStringExtra(EXTRA_INSTANCE);
         InstanceSettings settings = instanceName != null ? new InstanceSettings(instanceName) : null;
         dragPan = settings == null || settings.isDragPan();
+        hideCursorOnTouch = settings != null && settings.isHideCursorOnTouch();
         float refresh = useFastestRefreshRate(settings != null ? settings.getFpsCap() : 0);
         surface = new android.view.SurfaceView(this);
         // The instance's render size (Settings: render scale or a black-margin preset), as on the 1.6
@@ -598,6 +599,8 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
      */
     /** Settings → "Drag the map to pan" (on by default), as on the 1.6 engines. */
     private boolean dragPan = true;
+    /** Settings → "Hide drawn cursor on touch" (off by default). */
+    private boolean hideCursorOnTouch = false;
     /** Two-finger pan on every engine (ClrActivity, GameActivity, NativeGameOverlay). */
     static final boolean TWO_FINGER_PAN = true;
     /**
@@ -639,7 +642,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
             rightClicked = true;
             hasPreview = false; previewCell = -1;
             inMouse(1, 1, gx(downX), gy(downY));
-            inMouse(1, 0, gx(downX), gy(downY));
+            ui.postDelayed(() -> inMouse(1, 0, gx(downX), gy(downY)), 50);   // match click()/1.6
             input.controls.maybeHaptic();
         };
 
@@ -729,6 +732,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
             float x = e.getX(), y = e.getY();
             switch (e.getActionMasked()) {
                 case android.view.MotionEvent.ACTION_DOWN:
+                    if (hideCursorOnTouch && input != null) input.controls.setCursorVisible(false);
                     gesture = false; pressed = false; rightClicked = false; pending = true; hovering = false;
                     twoPanning = false;
                     placeMode = placingMode() & 3;

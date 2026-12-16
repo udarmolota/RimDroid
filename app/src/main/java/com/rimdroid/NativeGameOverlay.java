@@ -50,6 +50,7 @@ public class NativeGameOverlay extends FrameLayout
     private final Handler ui = new Handler(Looper.getMainLooper());
     private java.lang.reflect.Method inject;   // NativeUnityActivity.injectInputEvent(InputEvent)
     private boolean dragPanEnabled = true;     // per-instance (Settings → "Drag the map to pan")
+    private boolean hideCursorOnTouch;         // per-instance (Settings → "Hide drawn cursor on touch")
     private float boxAspect;                   // the player's box for the 720p presets, 0 = the whole screen
     private int boxLeft, boxTop, boxW, boxH;   // where the player draws, in this view's coordinates
 
@@ -81,6 +82,7 @@ public class NativeGameOverlay extends FrameLayout
         if (instanceName != null) {
             InstanceSettings is = new InstanceSettings(instanceName);
             dragPanEnabled = is.isDragPan();
+            hideCursorOnTouch = is.isHideCursorOnTouch();
             boxAspect = NativeEngine.boxAspect(is);
             int[] rs = NativeEngine.renderSize(context, is);
             renderW = rs != null ? rs[0] : 0;
@@ -512,7 +514,9 @@ public class NativeGameOverlay extends FrameLayout
         float d = getResources().getDisplayMetrics().density;
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
+                if (hideCursorOnTouch) controls.setCursorVisible(false);
                 tapDownX = e.getX(); tapDownY = e.getY(); tapDownT = System.currentTimeMillis();
+                touch(gameX(tapDownX) - boxLeft, gameY(tapDownY) - boxTop);   // sync pointer
                 lastPanX = e.getX(); lastPanY = e.getY();
                 tapMoved = false; longPressFired = false; panGestureOwned = true;
                 ui.removeCallbacks(longPressRunnable);
@@ -543,14 +547,16 @@ public class NativeGameOverlay extends FrameLayout
             case MotionEvent.ACTION_UP:
                 releasePan();
                 ui.removeCallbacks(longPressRunnable);
+                endTwoPan();   // fallback if 2nd finger lifted first
                 if (panGestureOwned && !scaling && placingUp(e)) { panGestureOwned = false; placeMode = 0; return true; }
                 placeMode = 0;
                 if (panGestureOwned && !tapMoved && !scaling && !longPressFired
                         && System.currentTimeMillis() - tapDownT < 250)
-                    click(1, gameX(e.getX()), gameY(e.getY()));
+                    click(1, gameX(tapDownX), gameY(tapDownY));
                 panGestureOwned = false;
                 return true;
             case MotionEvent.ACTION_CANCEL:
+                endTwoPan();
                 releasePan();
                 ui.removeCallbacks(longPressRunnable);
                 if (placeDragging) { button(1, false, bx(e.getX()), by(e.getY())); placeDragging = false; }

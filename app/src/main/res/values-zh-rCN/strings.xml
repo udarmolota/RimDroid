@@ -538,4 +538,6 @@
     <string name="editor_stylus_right">手写笔右键</string>
     <string name="editor_stylus_middle">手写笔中键</string>
     <string name="editor_stylus_mask">手写笔掩码 0x%1$s</string>
+    <string name="block_touch_input_label">屏蔽触控输入</string>
+    <string name="block_touch_input_hint">屏蔽屏幕上的直接触摸与手写笔输入，不影响实体键鼠、手柄和屏幕控件。</string>
 </resources>

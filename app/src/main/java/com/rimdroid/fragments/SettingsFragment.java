@@ -64,6 +64,7 @@ public class SettingsFragment extends Fragment {
         Switch swDebug        = view.findViewById(R.id.sw_debug);
         Switch swDragPan      = view.findViewById(R.id.sw_drag_pan);
         Switch swHideCursor   = view.findViewById(R.id.sw_hide_cursor_on_touch);
+        Switch swBlockTouch   = view.findViewById(R.id.sw_block_touch_input);
         Switch swReverse      = view.findViewById(R.id.sw_reverse_landscape);
         Switch swCompat       = view.findViewById(R.id.sw_compat_mode);
         Switch swHaptic       = view.findViewById(R.id.sw_haptic);
@@ -101,6 +102,8 @@ public class SettingsFragment extends Fragment {
         swDragPan.setOnCheckedChangeListener((btn, checked) -> inst.setDragPan(checked));
         swHideCursor.setChecked(inst.isHideCursorOnTouch());
         swHideCursor.setOnCheckedChangeListener((btn, checked) -> inst.setHideCursorOnTouch(checked));
+        swBlockTouch.setChecked(inst.isBlockTouchInput());
+        swBlockTouch.setOnCheckedChangeListener((btn, checked) -> inst.setBlockTouchInput(checked));
         // Mirrored landscape: opt-in for USB-C gamepad cradles that hold the phone the other way up.
         // Takes effect on the next launch (orientation is requested once in GameActivity.onCreate).
         swReverse.setChecked(inst.isReverseLandscape());

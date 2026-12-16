@@ -120,6 +120,16 @@ public class InstanceSettings {
         real.edit().putBoolean(pfx + "hide_cursor_on_touch", v).apply();
     }
 
+    // --- Block bare-screen finger and stylus input while keeping mouse/keyboard, gamepad and
+    // on-screen controls working. Default OFF. ---
+    public boolean isBlockTouchInput() {
+        return real.getBoolean(pfx + "block_touch_input", false);
+    }
+
+    public void setBlockTouchInput(boolean v) {
+        real.edit().putBoolean(pfx + "block_touch_input", v).apply();
+    }
+
     // --- Mirrored (180°-rotated) landscape. Still a FIXED orientation, just the opposite one:
     // a USB-C gamepad cradle holds the phone in one physical pose, which may be the reverse of ours,
     // making the game unplayable for those users. Deliberately NOT sensor-based — free rotation

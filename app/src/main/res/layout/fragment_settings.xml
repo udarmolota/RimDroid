@@ -538,6 +538,22 @@
             android:text="@string/hide_cursor_on_touch_hint" />
 
         <Switch
+            android:id="@+id/sw_block_touch_input"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:textSize="14sp"
+            android:text="@string/block_touch_input_label" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textSize="12sp"
+            android:alpha="0.7"
+            android:text="@string/block_touch_input_hint" />
+
+        <Switch
             android:id="@+id/sw_reverse_landscape"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

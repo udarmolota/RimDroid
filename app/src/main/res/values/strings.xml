@@ -555,4 +555,6 @@
     <string name="editor_stylus_right">Stylus Right</string>
     <string name="editor_stylus_middle">Stylus Middle</string>
     <string name="editor_stylus_mask">Stylus Mask 0x%1$s</string>
+    <string name="block_touch_input_label">Block touch input</string>
+    <string name="block_touch_input_hint">Ignores direct finger and stylus touches on the screen. Mouse, keyboard, gamepad and on-screen controls still work.</string>
 </resources>

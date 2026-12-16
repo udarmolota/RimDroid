@@ -193,6 +193,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         InstanceSettings settings = instanceName != null ? new InstanceSettings(instanceName) : null;
         dragPan = settings == null || settings.isDragPan();
         hideCursorOnTouch = settings != null && settings.isHideCursorOnTouch();
+        blockTouchInput = settings != null && settings.isBlockTouchInput();
         float refresh = useFastestRefreshRate(settings != null ? settings.getFpsCap() : 0);
         surface = new android.view.SurfaceView(this);
         // The instance's render size (Settings: render scale or a black-margin preset), as on the 1.6
@@ -233,6 +234,9 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         TouchInput touch = new TouchInput();
         android.view.ScaleGestureDetector pinch = new android.view.ScaleGestureDetector(this, touch);
         surface.setOnTouchListener((v, e) -> {
+            // Block bare-screen finger/stylus; mouse (TOOL_TYPE_MOUSE) and controls stay active.
+            if (blockTouchInput && com.rimdroid.input.InputControlsView.isTouchOrStylus(e))
+                return true;
             // The log strip opens on a 2 s press in the top-left corner: a tap there opened it by
             // accident (the game's resource list sits there), and the open strip covered the corner,
             // so the same tap could never close it (player report, 2026-11-12). A tap on the strip
@@ -255,7 +259,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         });
         // A mouse that moves with no button down and its wheel come as generic (hover/scroll) events.
         surface.setOnGenericMotionListener((v, e) -> {
-            if (input != null) input.controls.onStylusMotion(e);
+            if (!blockTouchInput && input != null) input.controls.onStylusMotion(e);
             return touch.onMouse(e);
         });
         text = new TextView(this);
@@ -389,7 +393,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         if (gamepad != null && e.isFromSource(android.view.InputDevice.SOURCE_GAMEPAD)
                 && (android.view.KeyEvent.isGamepadButton(e.getKeyCode()) || isDpad(e.getKeyCode()))
                 && gamepad.onKey(e)) return true;
-        if (input != null && input.controls.onStylusKey(e)) return true;
+        if (!blockTouchInput && input != null && input.controls.onStylusKey(e)) return true;
         if (ClrInput.onKeyEvent(e)) return true;
         if (gamepad != null && gamepad.onKey(e)) return true;
         return super.dispatchKeyEvent(e);
@@ -403,7 +407,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
 
     // A controller's sticks and triggers (a mouse is the surface's own, TouchInput.onMouse).
     @Override public boolean onGenericMotionEvent(android.view.MotionEvent e) {
-        if (input != null) input.controls.onStylusMotion(e);
+        if (!blockTouchInput && input != null) input.controls.onStylusMotion(e);
         if (gamepad != null && gamepad.onMotion(e)) return true;
         return super.onGenericMotionEvent(e);
     }
@@ -612,6 +616,8 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
     private boolean dragPan = true;
     /** Settings → "Hide drawn cursor on touch" (off by default). */
     private boolean hideCursorOnTouch = false;
+    /** Settings → "Block touch input" (off by default). */
+    private boolean blockTouchInput = false;
     /** Two-finger pan on every engine (ClrActivity, GameActivity, NativeGameOverlay). */
     static final boolean TWO_FINGER_PAN = true;
     /**

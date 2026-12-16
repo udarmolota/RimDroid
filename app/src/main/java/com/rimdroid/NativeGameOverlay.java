@@ -51,6 +51,7 @@ public class NativeGameOverlay extends FrameLayout
     private java.lang.reflect.Method inject;   // NativeUnityActivity.injectInputEvent(InputEvent)
     private boolean dragPanEnabled = true;     // per-instance (Settings → "Drag the map to pan")
     private boolean hideCursorOnTouch;         // per-instance (Settings → "Hide drawn cursor on touch")
+    private boolean blockTouchInput;           // per-instance (Settings → "Block touch input")
     private float boxAspect;                   // the player's box for the 720p presets, 0 = the whole screen
     private int boxLeft, boxTop, boxW, boxH;   // where the player draws, in this view's coordinates
 
@@ -83,6 +84,7 @@ public class NativeGameOverlay extends FrameLayout
             InstanceSettings is = new InstanceSettings(instanceName);
             dragPanEnabled = is.isDragPan();
             hideCursorOnTouch = is.isHideCursorOnTouch();
+            blockTouchInput = is.isBlockTouchInput();
             boxAspect = NativeEngine.boxAspect(is);
             int[] rs = NativeEngine.renderSize(context, is);
             renderW = rs != null ? rs[0] : 0;
@@ -484,6 +486,8 @@ public class NativeGameOverlay extends FrameLayout
     @Override
     public boolean onTouchEvent(MotionEvent e) {
         if (isMouse(e)) return mouseTouch(e);
+        // Consume bare-screen finger/stylus so Unity does not see it; controls ran earlier.
+        if (blockTouchInput && InputControlsView.isTouchOrStylus(e)) return true;
         // Release stylus state after UP/CANCEL so tap sees the held button.
         int act = e.getActionMasked();
         boolean after = act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL;
@@ -620,14 +624,14 @@ public class NativeGameOverlay extends FrameLayout
     // ------------------------------------------------------------------ physical gamepad
 
     @Override public boolean onKey(View v, int keyCode, KeyEvent event) {
-        if (controls != null && controls.onStylusKey(event)) return true;
+        if (!blockTouchInput && controls != null && controls.onStylusKey(event)) return true;
         return gamepad != null && gamepad.onKey(event);
     }
 
     @Override public boolean onGenericMotion(View v, MotionEvent event) {
-        if (controls != null) controls.onStylusMotion(event);
+        if (!blockTouchInput && controls != null) controls.onStylusMotion(event);
         if (gamepad != null && gamepad.onMotion(event)) return true;
-        return (isMouse(event) && mouseMotion(event)) || (event.getSource() & InputDevice.SOURCE_STYLUS) == InputDevice.SOURCE_STYLUS;
+        return (isMouse(event) && mouseMotion(event)) || InputControlsView.isTouchOrStylus(event);
     }
 
     // ------------------------------------------------------------------ physical mouse

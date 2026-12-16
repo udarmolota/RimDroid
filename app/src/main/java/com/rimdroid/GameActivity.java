@@ -414,6 +414,7 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
             renderScale = is.getEffectiveRenderScale(sw, sh);
             dragPanEnabled = is.isDragPan();
             hideCursorOnTouch = is.isHideCursorOnTouch();
+            blockTouchInput = is.isBlockTouchInput();
             reverseLandscape = is.isReverseLandscape();
             fixedRes = is.getFixedResMode();
             try { nativeSetFpsCap(is.getFpsCap()); } catch (UnsatisfiedLinkError ignored) {}
@@ -620,6 +621,9 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
     // Pinch-zoom and two-finger pan: only non-stick touches reach here (overlay returns false for them).
     @Override
     public boolean onTouchEvent(MotionEvent e) {
+        // Block bare-screen finger/stylus; mouse, keyboard, gamepad and controls stay active.
+        if (blockTouchInput && com.rimdroid.input.InputControlsView.isTouchOrStylus(e))
+            return true;
         if (scaleDetector != null) scaleDetector.onTouchEvent(e);
         if (e.getPointerCount() >= 2 || scaling) {   // pinch-zoom + two-finger pan
             ui.removeCallbacks(longPressRunnable);   // a 2nd finger cancels the pending right-click
@@ -739,6 +743,7 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
     private boolean panGestureOwned;
     private boolean dragPanEnabled = true;   // per-instance (Settings → "Drag the map to pan")
     private boolean hideCursorOnTouch;       // per-instance (Settings → "Hide drawn cursor on touch")
+    private boolean blockTouchInput;         // per-instance (Settings → "Block touch input")
     private boolean reverseLandscape;        // per-instance (Settings → "Mirror the picture"); default OFF
 
     // Long-press = right-click. RimWorld uses right-click for context orders (move here, prioritise…),
@@ -915,7 +920,7 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
         if (xs != null) {
             try { xs.keyboard.onKeyEvent(event); } catch (Throwable ignored) {}
         }
-        if (controls != null && controls.onStylusKey(event)) return true;
+        if (!blockTouchInput && controls != null && controls.onStylusKey(event)) return true;
         if (mouseKb != null && mouseKb.onKey(event)) return true;   // physical keyboard
         if (gamepad != null && gamepad.onKey(event)) return true;
         return super.dispatchKeyEvent(event);
@@ -923,7 +928,7 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
 
     @Override
     public boolean onGenericMotionEvent(MotionEvent event) {
-        if (controls != null) controls.onStylusMotion(event);
+        if (!blockTouchInput && controls != null) controls.onStylusMotion(event);
         if (gamepad != null && gamepad.onMotion(event)) return true;
         if (mouseKb != null && mouseKb.onGenericMotion(event)) return true;   // mouse move/wheel/buttons
         return super.onGenericMotionEvent(event);
@@ -934,6 +939,7 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
         if (mouseKb != null && mouseKb.onTouch(event)) return true;
+        if (blockTouchInput) return super.dispatchTouchEvent(event);
         // Release stylus state after UP/CANCEL so tap sees the held button.
         int act = event.getActionMasked();
         boolean after = act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL;

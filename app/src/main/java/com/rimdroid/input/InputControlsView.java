@@ -308,6 +308,16 @@ public class InputControlsView extends View {
         return code != 0 ? code : 1;
     }
 
+    /** True for touchscreen finger or stylus events (excludes physical mouse and trackpad). */
+    public static boolean isTouchOrStylus(MotionEvent e) {
+        if (e == null) return false;
+        int tool = e.getPointerCount() > 0 ? e.getToolType(0) : MotionEvent.TOOL_TYPE_UNKNOWN;
+        if (tool == MotionEvent.TOOL_TYPE_MOUSE) return false;
+        return tool == MotionEvent.TOOL_TYPE_STYLUS || tool == MotionEvent.TOOL_TYPE_ERASER
+                || e.isFromSource(android.view.InputDevice.SOURCE_STYLUS)
+                || e.isFromSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+    }
+
     /** Extracts active stylus side-button and eraser bits from a MotionEvent. */
     public static int extractStylusMask(MotionEvent e) {
         if (e == null) return 0;

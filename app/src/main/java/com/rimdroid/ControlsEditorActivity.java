@@ -1,6 +1,6 @@
 package com.rimdroid;
 
-import android.app.Activity;
+import androidx.appcompat.app.AppCompatActivity;
 import android.app.AlertDialog;
 import android.content.pm.ActivityInfo;
 import android.os.Bundle;
@@ -37,7 +37,8 @@ import java.util.function.IntConsumer;
  * to move, use the side panel to resize (scale), set opacity, change bindings, and add /
  * delete elements. Changes are saved to prefs on Done / pause.
  */
-public class ControlsEditorActivity extends Activity implements InputControlsView.EditorListener {
+// AppCompatActivity so in-app DayNight theme applies to editor dialogs.
+public class ControlsEditorActivity extends AppCompatActivity implements InputControlsView.EditorListener {
 
     /** Which instance's controls layout to edit (null → global). */
     public static final String EXTRA_INSTANCE_NAME = "instance_name";
@@ -224,6 +225,7 @@ public class ControlsEditorActivity extends Activity implements InputControlsVie
                     if (r && b.isToggle()) { b.setToggle(false); buildPanel(b); }
                 });
             }
+            addStylusRow(b);
             addIconRow(b);
         } else if (el instanceof MouseStickElement) {
             MouseStickElement m = (MouseStickElement) el;
@@ -434,6 +436,89 @@ public class ControlsEditorActivity extends Activity implements InputControlsVie
     }
 
     // ===== icon packs (IconPacks; ported from ValDroid) =====
+
+    /** Button panel row: bound stylus button, plus Record / Clear. */
+    private void addStylusRow(ButtonElement b) {
+        TextView lbl = new TextView(this);
+        lbl.setTextColor(0xFFDDE3EA);
+        lbl.setText(getString(R.string.editor_stylus_button, ButtonElement.stylusCodeLabel(this, b.getStylusCode())));
+        panelContainer.addView(lbl, rowParams());
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        Button record = panelButton();
+        record.setText(R.string.editor_stylus_record);
+        record.setOnClickListener(v -> showRecordStylusDialog(b));
+        Button clear = panelButton();
+        clear.setText(R.string.editor_stylus_clear);
+        clear.setEnabled(b.getStylusCode() != 0);
+        clear.setOnClickListener(v -> { b.setStylusCode(0); controls.invalidate(); buildPanel(b); });
+        LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        half.setMarginEnd((int) (4 * density));
+        row.addView(record, half);
+        LinearLayout.LayoutParams half2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        half2.setMarginStart((int) (4 * density));
+        row.addView(clear, half2);
+        LinearLayout.LayoutParams lp = rowParams();
+        lp.bottomMargin = (int) (10 * density);
+        panelContainer.addView(row, lp);
+    }
+
+    /** Captures the next stylus mask or KeyEvent and binds it to the button. */
+    private void showRecordStylusDialog(ButtonElement b) {
+        com.google.android.material.dialog.MaterialAlertDialogBuilder builder =
+                new com.google.android.material.dialog.MaterialAlertDialogBuilder(this);
+        TextView prompt = new TextView(builder.getContext());   // themed dialog text color
+        int pad = (int) (20 * density);
+        prompt.setPadding(pad, pad, pad, pad);
+        prompt.setTextSize(15);
+        prompt.setGravity(Gravity.CENTER);
+        prompt.setText(R.string.editor_stylus_record_prompt);
+
+        final androidx.appcompat.app.AlertDialog dialog = builder
+                .setTitle(R.string.editor_stylus_record_title)
+                .setView(prompt)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+
+        final boolean[] done = { false };
+        final IntConsumer finishRecord = code -> {
+            if (done[0] || code == 0) return;
+            done[0] = true;
+            b.setStylusCode(code);
+            controls.invalidate();
+            dialog.dismiss();
+            buildPanel(b);
+        };
+
+        View.OnGenericMotionListener gm = (v, e) -> {
+            int mask = InputControlsView.extractStylusMask(e);
+            if (mask != 0) { finishRecord.accept(-mask); return true; }
+            return false;
+        };
+        View.OnTouchListener tl = (v, e) -> {
+            int mask = InputControlsView.extractStylusMask(e);
+            if (mask != 0) { finishRecord.accept(-mask); return true; }
+            return false;
+        };
+        prompt.setOnGenericMotionListener(gm);
+        prompt.setOnTouchListener(tl);
+
+        dialog.setOnKeyListener((d, keyCode, event) -> {
+            if (keyCode == android.view.KeyEvent.KEYCODE_BACK
+                    || keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP
+                    || keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) return false;
+            if (event.getAction() == android.view.KeyEvent.ACTION_DOWN && keyCode > 0) {
+                finishRecord.accept(keyCode);
+                return true;
+            }
+            return false;
+        });
+        dialog.show();
+        if (dialog.getWindow() != null && dialog.getWindow().getDecorView() != null) {
+            dialog.getWindow().getDecorView().setOnGenericMotionListener(gm);
+        }
+    }
 
     /** Button panel row: what the button shows, plus Choose / Remove. */
     private void addIconRow(ButtonElement b) {

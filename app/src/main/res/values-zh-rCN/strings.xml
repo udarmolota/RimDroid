@@ -526,4 +526,16 @@
     <string name="hide_cursor_on_touch_label">触屏时隐藏虚拟光标</string>
     <string name="hide_cursor_on_touch_hint">直接触屏时隐藏摇杆或触控板的虚拟光标。如果你用屏幕摇杆操作，建议保持关闭。</string>
     <string name="editor_prop_tap_replace">替换屏幕点击</string>
+    <string name="editor_stylus_button">手写笔按键：%1$s</string>
+    <string name="editor_stylus_record">录制</string>
+    <string name="editor_stylus_clear">清除</string>
+    <string name="editor_stylus_record_title">录制手写笔按键</string>
+    <string name="editor_stylus_record_prompt">请现在按下手写笔按键。\n（请将笔尖悬停或轻触此弹窗区域并按下侧键。）</string>
+    <string name="editor_stylus_none">无</string>
+    <string name="editor_stylus_primary">手写笔主键</string>
+    <string name="editor_stylus_secondary">手写笔副键</string>
+    <string name="editor_stylus_eraser">手写笔橡皮擦</string>
+    <string name="editor_stylus_right">手写笔右键</string>
+    <string name="editor_stylus_middle">手写笔中键</string>
+    <string name="editor_stylus_mask">手写笔掩码 0x%1$s</string>
 </resources>

@@ -543,4 +543,16 @@
     <string name="hide_cursor_on_touch_label">Hide drawn cursor on touch</string>
     <string name="hide_cursor_on_touch_hint">Hides the stick/touchpad cursor on finger touch. Leave off if you aim with the on-screen stick.</string>
     <string name="editor_prop_tap_replace">Replace screen tap</string>
+    <string name="editor_stylus_button">Stylus button: %1$s</string>
+    <string name="editor_stylus_record">Record</string>
+    <string name="editor_stylus_clear">Clear</string>
+    <string name="editor_stylus_record_title">Record stylus button</string>
+    <string name="editor_stylus_record_prompt">Press the stylus button now.\n(Hover or touch inside this box with the pen while pressing its button.)</string>
+    <string name="editor_stylus_none">None</string>
+    <string name="editor_stylus_primary">Stylus Primary</string>
+    <string name="editor_stylus_secondary">Stylus Secondary</string>
+    <string name="editor_stylus_eraser">Stylus Eraser</string>
+    <string name="editor_stylus_right">Stylus Right</string>
+    <string name="editor_stylus_middle">Stylus Middle</string>
+    <string name="editor_stylus_mask">Stylus Mask 0x%1$s</string>
 </resources>

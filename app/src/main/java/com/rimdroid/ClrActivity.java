@@ -244,12 +244,20 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
                     || (action == android.view.MotionEvent.ACTION_MOVE && (e.getX() > 120 || e.getY() > 120)))
                 v.removeCallbacks(showLogStrip);
             if (touch.onMouse(e)) return true;
+            // Release stylus state after UP/CANCEL so tap sees the held button.
+            int act = e.getActionMasked();
+            boolean after = act == android.view.MotionEvent.ACTION_UP || act == android.view.MotionEvent.ACTION_CANCEL;
+            if (!after && input != null) input.controls.onStylusMotion(e);
             pinch.onTouchEvent(e);
             touch.onTouch(e);
+            if (after && input != null) input.controls.onStylusMotion(e);
             return true;
         });
         // A mouse that moves with no button down and its wheel come as generic (hover/scroll) events.
-        surface.setOnGenericMotionListener((v, e) -> touch.onMouse(e));
+        surface.setOnGenericMotionListener((v, e) -> {
+            if (input != null) input.controls.onStylusMotion(e);
+            return touch.onMouse(e);
+        });
         text = new TextView(this);
         text.setTypeface(Typeface.MONOSPACE);
         text.setTextSize(9);
@@ -381,6 +389,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         if (gamepad != null && e.isFromSource(android.view.InputDevice.SOURCE_GAMEPAD)
                 && (android.view.KeyEvent.isGamepadButton(e.getKeyCode()) || isDpad(e.getKeyCode()))
                 && gamepad.onKey(e)) return true;
+        if (input != null && input.controls.onStylusKey(e)) return true;
         if (ClrInput.onKeyEvent(e)) return true;
         if (gamepad != null && gamepad.onKey(e)) return true;
         return super.dispatchKeyEvent(e);
@@ -394,6 +403,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
 
     // A controller's sticks and triggers (a mouse is the surface's own, TouchInput.onMouse).
     @Override public boolean onGenericMotionEvent(android.view.MotionEvent e) {
+        if (input != null) input.controls.onStylusMotion(e);
         if (gamepad != null && gamepad.onMotion(e)) return true;
         return super.onGenericMotionEvent(e);
     }

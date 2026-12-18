@@ -522,6 +522,23 @@
             android:text="@string/drag_pan_label" />
 
         <Switch
+            android:id="@+id/sw_auto_keyboard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:textSize="14sp"
+            android:text="@string/auto_keyboard_label" />
+
+        <TextView
+            android:id="@+id/tv_auto_keyboard_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textSize="12sp"
+            android:alpha="0.7"
+            android:text="@string/auto_keyboard_hint" />
+
+        <Switch
             android:id="@+id/sw_reverse_landscape"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

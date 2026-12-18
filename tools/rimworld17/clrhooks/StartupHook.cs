@@ -46,8 +46,13 @@ internal static class StartupHook
         redirects = ParseRedirects(ReadRedirects());
         AppDomain.CurrentDomain.AssemblyLoad += OnAssemblyLoad;
         AppDomain.CurrentDomain.AssemblyResolve += OnAssemblyResolve;
-        foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies()) TryBindPlacing(a);
+        foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
+        {
+            TryBindPlacing(a);
+            TryBindTextFocus(a);
+        }
         try { rd_set_placing_query(pollPlacingRef); } catch { }
+        try { rd_set_text_focus_query(pollTextFocusRef); } catch { }
         Log(4, "ready: " + redirects.Count + " assembly redirects");
         StartAndroidHost();   // 1.7.5013+ only; returns at once on older builds
     }
@@ -309,6 +314,7 @@ internal static class StartupHook
         if (a.IsDynamic) return;
         string name = a.GetName().Name;
         if (!placingBound && (name == "RimWorld" || name == "Assembly-CSharp")) TryBindPlacing(a);
+        if (!textFocusBound && name == "UnityStubs") TryBindTextFocus(a);
         if (name == "CameraPlus") { SkipCameraPlusRendering(a); return; }
         if (name == "com.rlabrecque.steamworks.net") { RouteSteam(a); return; }
         if (name != "0Harmony" && !name.StartsWith("MonoMod", StringComparison.Ordinal)) return;
@@ -635,6 +641,124 @@ internal static class StartupHook
                 return 1 | (cellPx << 2) | (cx << 10) | (cz << 21);
             }
             return cachedMode;
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+
+    // ---- text field focus state (for ClrActivity's auto soft-keyboard) --------------------------
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    delegate int PollTextFocusFn(int clearFocus);
+
+    [DllImport("glfw", EntryPoint = "rd_set_text_focus_query")]
+    static extern void rd_set_text_focus_query(PollTextFocusFn cb);
+
+    static readonly PollTextFocusFn pollTextFocusRef = PollTextFocus;
+    static bool textFocusBound;
+    static Func<int> getKeyboardControl;
+    static Func<int> getHotControl;
+    static Action<int> setKeyboardControl;
+    static Func<Type, int, object> queryStateObject;
+    static Func<bool> getCapturesText;
+    static Action<string> focusControl;
+    static Type textEditorType;
+    static MethodInfo textEditorMultilineGetter;
+    static Func<int, bool> getMouseButton;
+    static int lastFocusedId;
+    static int focusSeq;
+    static int lastHotControl;
+    static int textClickGen;
+
+    static void TryBindTextFocus(Assembly a)
+    {
+        if (textFocusBound || a == null || a.IsDynamic || a.GetName().Name != "UnityStubs") return;
+        try
+        {
+            Type guiUtil = a.GetType("UnityEngine.GUIUtility", false);
+            if (guiUtil == null) return;
+            MethodInfo kbGet = guiUtil.GetProperty("keyboardControl", BindingFlags.Public | BindingFlags.Static)?.GetGetMethod();
+            if (kbGet == null) return;
+            getKeyboardControl = (Func<int>)Delegate.CreateDelegate(typeof(Func<int>), kbGet);
+
+            MethodInfo hotGet = guiUtil.GetProperty("hotControl", BindingFlags.Public | BindingFlags.Static)?.GetGetMethod();
+            if (hotGet != null) getHotControl = (Func<int>)Delegate.CreateDelegate(typeof(Func<int>), hotGet);
+
+            MethodInfo kbSet = guiUtil.GetProperty("keyboardControl", BindingFlags.Public | BindingFlags.Static)?.GetSetMethod(true);
+            if (kbSet != null) setKeyboardControl = (Action<int>)Delegate.CreateDelegate(typeof(Action<int>), kbSet);
+
+            MethodInfo qso = guiUtil.GetMethod("QueryStateObject", BindingFlags.Public | BindingFlags.Static, null,
+                new[] { typeof(Type), typeof(int) }, null);
+            if (qso != null) queryStateObject = (Func<Type, int, object>)Delegate.CreateDelegate(typeof(Func<Type, int, object>), qso);
+
+            Type textFocus = a.GetType("UnityStubs.Internal.TextFocus", false);
+            MethodInfo capGet = textFocus?.GetProperty("CapturesText", BindingFlags.Public | BindingFlags.Static)?.GetGetMethod();
+            if (capGet != null) getCapturesText = (Func<bool>)Delegate.CreateDelegate(typeof(Func<bool>), capGet);
+
+            Type gui = a.GetType("UnityEngine.GUI", false);
+            MethodInfo fc = gui?.GetMethod("FocusControl", BindingFlags.Public | BindingFlags.Static, null,
+                new[] { typeof(string) }, null);
+            if (fc != null) focusControl = (Action<string>)Delegate.CreateDelegate(typeof(Action<string>), fc);
+
+            textEditorType = a.GetType("UnityEngine.TextEditor", false);
+            textEditorMultilineGetter = textEditorType?.GetProperty("multiline", BindingFlags.Public | BindingFlags.Instance)?.GetGetMethod();
+
+            Type input = a.GetType("UnityEngine.Input", false);
+            MethodInfo mb = input?.GetMethod("GetMouseButton", BindingFlags.Public | BindingFlags.Static, null,
+                new[] { typeof(int) }, null);
+            if (mb != null) getMouseButton = (Func<int, bool>)Delegate.CreateDelegate(typeof(Func<int, bool>), mb);
+
+            textFocusBound = true;
+            Log(4, "text focus query bound (capturesText=" + (getCapturesText != null) + ")");
+        }
+        catch (Exception e)
+        {
+            Log(5, "cannot bind text focus query: " + e.Message);
+        }
+    }
+
+    static int PollTextFocus(int clearFocus)
+    {
+        if (!textFocusBound) return 0;
+        try
+        {
+            if (clearFocus != 0)
+            {
+                if (focusControl != null) focusControl(null);
+                else setKeyboardControl?.Invoke(0);
+                lastFocusedId = 0;
+                lastHotControl = 0;
+                return 0;
+            }
+            int hot = getHotControl != null ? getHotControl() : 0;
+            int id = getKeyboardControl();
+            if (id == 0 || (getCapturesText != null && !getCapturesText()))
+            {
+                lastFocusedId = 0;
+                lastHotControl = hot;
+                return 0;
+            }
+            if (id != lastFocusedId)
+            {
+                lastFocusedId = id;
+                focusSeq = (focusSeq % 255) + 1;
+            }
+            if (hot == id && hot != lastHotControl)
+            {
+                textClickGen = (textClickGen % 255) + 1;
+            }
+            lastHotControl = hot;
+            int flags = focusSeq | (textClickGen << 8);
+            if (getMouseButton != null && getMouseButton(0)) flags |= (1 << 29);
+            if (queryStateObject != null && textEditorType != null && textEditorMultilineGetter != null)
+            {
+                object te = queryStateObject(textEditorType, id);
+                if (te != null && Convert.ToBoolean(textEditorMultilineGetter.Invoke(te, null)))
+                    flags |= (1 << 30);
+            }
+            return flags;
         }
         catch
         {

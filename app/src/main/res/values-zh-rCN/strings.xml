@@ -523,4 +523,6 @@
     <string name="mods_update_current_one">此模组已是最新版本</string>
     <string name="mods_update_found">%1$d 个模组有更新</string>
     <string name="mods_update_download">下载</string>
+    <string name="auto_keyboard_label">自动弹出键盘</string>
+    <string name="auto_keyboard_hint">在 RimWorld 1.7 中聚焦文本框时自动拉起输入法键盘。</string>
 </resources>

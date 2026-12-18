@@ -173,13 +173,35 @@ static _Atomic int g_placing;
 API void rd_set_placing_query(PFN_rd_is_placing cb) { g_is_placing_cb = cb; }
 // RimWorld 1.7.5013+ never calls glfwPollEvents (no GLFW): RimDroidClrHooks calls this on the game's
 // thread instead, through the engine's own event queue.
+// Text field focus state in RimWorld 1.7 (for automatic soft-keyboard popup/dismissal).
+typedef int (*PFN_rd_text_focus)(int clear_focus);
+static _Atomic PFN_rd_text_focus g_text_focus_cb;
+static _Atomic int g_text_focus;
+static int g_text_unfocus_req;
+API void rd_set_text_focus_query(PFN_rd_text_focus cb) { g_text_focus_cb = cb; }
+static void poll_text_focus_now(void) {
+    PFN_rd_text_focus tf = g_text_focus_cb;
+    if (tf) {
+        int clr = __atomic_exchange_n(&g_text_unfocus_req, 0, __ATOMIC_ACQ_REL);
+        g_text_focus = tf(clr);
+    }
+}
 API void rd_poll_placing(void) {
     PFN_rd_is_placing cb = g_is_placing_cb;
     if (cb) g_placing = cb();
+    poll_text_focus_now();
 }
 JNIEXPORT jint JNICALL Java_com_rimdroid_ClrActivity_placingMode(JNIEnv* env, jclass c) {
     (void)env; (void)c;
     return (jint)g_placing;
+}
+JNIEXPORT jint JNICALL Java_com_rimdroid_ClrActivity_textFocusState(JNIEnv* env, jclass c) {
+    (void)env; (void)c;
+    return (jint)g_text_focus;
+}
+JNIEXPORT void JNICALL Java_com_rimdroid_ClrActivity_requestTextUnfocus(JNIEnv* env, jclass c) {
+    (void)env; (void)c;
+    __atomic_store_n(&g_text_unfocus_req, 1, __ATOMIC_RELEASE);
 }
 
 // Presented frames, for the FPS overlay: counted by the libvulkan.so wrapper at each vkQueuePresentKHR.
@@ -428,6 +450,7 @@ static void dispatch(Event* e) {
 API void glfwPollEvents(void) {
     PFN_rd_is_placing cb = g_is_placing_cb;
     if (cb) g_placing = cb();
+    poll_text_focus_now();
     for (;;) {
         Event e;
         pthread_mutex_lock(&g_lock);

@@ -540,4 +540,6 @@
     <string name="mods_update_current_one">This mod is up to date.</string>
     <string name="mods_update_found">Updates for %1$d mod(s)</string>
     <string name="mods_update_download">Download</string>
+    <string name="auto_keyboard_label">Auto-show keyboard</string>
+    <string name="auto_keyboard_hint">Automatically opens the keyboard when a text field is focused in RimWorld 1.7.</string>
 </resources>

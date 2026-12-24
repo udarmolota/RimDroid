@@ -28,6 +28,8 @@ static int g_featuresLogged;
 static PFN_vkVoidFunction resolve_alias(const char* name, PFN_vkVoidFunction (*get)(void*, const char*), void* owner);
 static PFN_vkVoidFunction gipa_get(void* i, const char* n);
 static PFN_vkVoidFunction debug_utils_stub(const char* name);
+static PFN_vkCreateDebugUtilsMessengerEXT g_createMessenger;
+static VkResult VKAPI_CALL dbg_create_messenger_filtered(VkInstance i, const VkDebugUtilsMessengerCreateInfoEXT* c, const VkAllocationCallbacks* a, VkDebugUtilsMessengerEXT* out);
 
 static void* g_real;
 static PFN_vkGetInstanceProcAddr g_gipa;
@@ -2234,6 +2236,7 @@ static PFN_vkVoidFunction VKAPI_CALL gipa_wrap(VkInstance instance, const char* 
     PFN_vkVoidFunction f = g_gipa(instance, name);
     if (!f && instance) f = resolve_alias(name, gipa_get, instance);
     if (!f) return debug_utils_stub(name);
+    if (!strcmp(name, "vkCreateDebugUtilsMessengerEXT")) { g_createMessenger = (PFN_vkCreateDebugUtilsMessengerEXT)f; return (PFN_vkVoidFunction)dbg_create_messenger_filtered; }
     if (!strcmp(name, "vkGetPhysicalDeviceSurfaceCapabilitiesKHR")) { g_caps = (PFN_vkGetPhysicalDeviceSurfaceCapabilitiesKHR)f; return (PFN_vkVoidFunction)caps_wrap; }
     if (!strcmp(name, "vkGetPhysicalDeviceFeatures")) { g_getFeatures = (PFN_vkGetPhysicalDeviceFeatures)f; return (PFN_vkVoidFunction)getfeatures_wrap; }
     if (!strcmp(name, "vkGetPhysicalDeviceFeatures2") || !strcmp(name, "vkGetPhysicalDeviceFeatures2KHR")) { g_getFeatures2 = (PFN_vkGetPhysicalDeviceFeatures2)f; return (PFN_vkVoidFunction)getfeatures2_wrap; }
@@ -2291,6 +2294,36 @@ static VkResult VKAPI_CALL dbg_create_messenger(VkInstance i, const VkDebugUtils
 }
 static void VKAPI_CALL dbg_destroy_messenger(VkInstance i, VkDebugUtilsMessengerEXT m, const VkAllocationCallbacks* a) { (void)i; (void)m; (void)a; }
 static void VKAPI_CALL dbg_submit_message(VkInstance i, VkDebugUtilsMessageSeverityFlagBitsEXT s, VkDebugUtilsMessageTypeFlagsEXT t, const VkDebugUtilsMessengerCallbackDataEXT* d) { (void)i; (void)s; (void)t; (void)d; }
+// Qualcomm's driver hints (2026-12-15, Adreno 730, Galaxy S22): "VKDBGUTILWARN003" and friends are
+// performance advice for developers, sent through the engine's message callback about 15 times a
+// second. The engine logs each one as an error with a full stack trace, which alone dragged the game
+// down. Drop them here; every other driver message still reaches the engine.
+typedef struct { PFN_vkDebugUtilsMessengerCallbackEXT cb; void* user; } DbgFilter;
+static VkBool32 VKAPI_CALL dbg_filter_cb(VkDebugUtilsMessageSeverityFlagBitsEXT sev, VkDebugUtilsMessageTypeFlagsEXT types,
+                                         const VkDebugUtilsMessengerCallbackDataEXT* d, void* user) {
+    const DbgFilter* f = user;
+    if (d && ((d->pMessage && strstr(d->pMessage, "VKDBGUTILWARN")) ||
+              (d->pMessageIdName && strstr(d->pMessageIdName, "VKDBGUTILWARN")))) {
+        static int told;
+        if (!told) { told = 1; __android_log_print(ANDROID_LOG_INFO, "RimDroid/Vulkan", "dropping Qualcomm driver hints (VKDBGUTILWARN*)"); }
+        return VK_FALSE;
+    }
+    return f->cb(sev, types, d, f->user);
+}
+static VkResult VKAPI_CALL dbg_create_messenger_filtered(VkInstance i, const VkDebugUtilsMessengerCreateInfoEXT* c, const VkAllocationCallbacks* a, VkDebugUtilsMessengerEXT* out) {
+    if (!c || !c->pfnUserCallback) return g_createMessenger(i, c, a, out);
+    DbgFilter* f = malloc(sizeof *f);   // one per messenger, kept for the life of the process (the engine makes one)
+    if (!f) return g_createMessenger(i, c, a, out);
+    f->cb = c->pfnUserCallback;
+    f->user = c->pUserData;
+    VkDebugUtilsMessengerCreateInfoEXT copy = *c;
+    copy.pfnUserCallback = dbg_filter_cb;
+    copy.pUserData = f;
+    VkResult r = g_createMessenger(i, &copy, a, out);
+    if (r != VK_SUCCESS) free(f);
+    return r;
+}
+
 static PFN_vkVoidFunction debug_utils_stub(const char* name) {
     PFN_vkVoidFunction f = NULL;
     if (!strcmp(name, "vkCmdBeginDebugUtilsLabelEXT") || !strcmp(name, "vkCmdInsertDebugUtilsLabelEXT")) f = (PFN_vkVoidFunction)dbg_cmd_label;

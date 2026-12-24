@@ -204,7 +204,7 @@ public class BugReportFragment extends Fragment {
             icons.add(r.activityInfo.applicationInfo.loadIcon(pm));
         }
         if (packages.isEmpty()) {
-            Toast.makeText(requireContext(), R.string.bug_report_no_mail_use_file, Toast.LENGTH_LONG).show();
+            showNoMailDialog();
             return;
         }
         if (packages.size() == 1) {
@@ -237,11 +237,21 @@ public class BugReportFragment extends Fragment {
         };
     }
 
+    /** No mail app: too much to read in a toast, so a dialog that can save the report right away. */
+    private void showNoMailDialog() {
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                .setMessage(R.string.bug_report_no_mail_use_file)
+                .setPositiveButton(R.string.bug_report_save_file,
+                        (d, w) -> saveLauncher.launch("rimdroid_report_" + timestamp() + ".zip"))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
     private void launchMail(Intent send, android.content.ComponentName target) {
         try {
             startActivity(new Intent(send).setComponent(target));
         } catch (android.content.ActivityNotFoundException e) {
-            Toast.makeText(requireContext(), R.string.bug_report_no_mail_use_file, Toast.LENGTH_LONG).show();
+            showNoMailDialog();
         }
     }
 

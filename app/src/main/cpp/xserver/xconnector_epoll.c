@@ -160,7 +160,9 @@ error:
     return NULL;
 }
 
-static void XConnectorEpoll_killConnection(XConnectorEpoll* connector, ConnectedClient* client) {
+// env is the CALLING thread's JNIEnv (it comes from the JNI entry point): a JNIEnv is valid only on the
+// thread it belongs to, so never borrow the epoll / poll thread's stored one here.
+static void XConnectorEpoll_killConnection(JNIEnv* env, XConnectorEpoll* connector, ConnectedClient* client) {
     JMethods* jmethods = &connector->jmethods;
     client->running = false;
 
@@ -182,7 +184,7 @@ static void XConnectorEpoll_killConnection(XConnectorEpoll* connector, Connected
     CLOSEFD(client->fd);
 
     if (client->tag) {
-        (*jmethods->env)->CallVoidMethod(jmethods->env, jmethods->obj, jmethods->handleConnectionShutdown, client->tag);
+        (*env)->CallVoidMethod(env, jmethods->obj, jmethods->handleConnectionShutdown, client->tag);
         client->tag = NULL;
     }
 }
@@ -205,6 +207,7 @@ static void* pollThread(void* param) {
         client->tag = NULL;
     }
     (*jmethods->jvm)->DetachCurrentThread(jmethods->jvm);
+    jmethods->env = NULL;   // detached: the stored env must not be used again
     return NULL;
 }
 
@@ -256,6 +259,7 @@ static void* epollThread(void* param) {
 
     (*jmethods->env)->CallVoidMethod(jmethods->env, jmethods->obj, jmethods->killAllConnections);
     (*jmethods->jvm)->DetachCurrentThread(jmethods->jvm);
+    jmethods->env = NULL;   // detached: the stored env must not be used again
     return NULL;
 }
 
@@ -310,5 +314,5 @@ Java_com_rimdroid_xconnector_XConnectorEpoll_stopEpollThread(JNIEnv *env, jobjec
 JNIEXPORT void JNICALL
 Java_com_rimdroid_xconnector_XConnectorEpoll_killConnection(JNIEnv *env, jclass obj,
                                                             jlong connectorPtr, jlong clientPtr) {
-    XConnectorEpoll_killConnection((XConnectorEpoll*)connectorPtr, (ConnectedClient*)clientPtr);
+    XConnectorEpoll_killConnection(env, (XConnectorEpoll*)connectorPtr, (ConnectedClient*)clientPtr);
 }

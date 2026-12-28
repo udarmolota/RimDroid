@@ -37,6 +37,11 @@ import java.util.concurrent.atomic.AtomicInteger;
  * (little-endian: "RDTX", version, Unity TextureFormat, width, height, mip count, source size,
  * source mtime ms) + the ETC2 data, mip 0 first. The source size + mtime in the header are what
  * decides staleness on both sides, so a changed mod re-encodes only its changed files.
+ *
+ * On the Low / Ultra low texture tiers Unity never uploads the top 1 / 2 mips of a big texture (its
+ * mipmap limit), so those are not kept on disk: they are 3/4 of the file each. Their number sits in
+ * the upper 16 bits of the mip count; width, height and mip count stay those of the whole texture.
+ * An entry with more mips than the tier needs is cut in place, one with too few is encoded again.
  */
 public final class TextureCache {
     private static final String TAG = "RimDroid/texcache";
@@ -45,6 +50,11 @@ public final class TextureCache {
     static final int MAGIC = 0x58544452;   // "RDTX"
     static final int VERSION = 4;   // 1: red/blue swapped in ETC2 entries; 2: raw up to 128 px; 3: PNGs upside down
     static final int HEADER = 40;
+
+    /** Unity TextureFormat numbers an entry can have (texenc.h). */
+    private static final int FMT_RGBA32 = 4, FMT_ETC2_RGB = 45;
+    /** The bridge and il2mono keep smaller textures out of the mipmap limit. */
+    private static final int LIMITED_SIDE = 1024;
 
     public interface Progress { void onProgress(int done, int total); }
 
@@ -171,11 +181,12 @@ public final class TextureCache {
         File root = new File(gi.getGamePath());
         File cache = dir(gi);
         List<File> todo = new ArrayList<>();
+        int limit = mipmapLimit(gi);
         Set<String> expected = new HashSet<>();
         for (File src : sources(gi)) {
             String name = key(root, src) + EXT;
             expected.add(name);
-            if (!upToDate(new File(cache, name), src)) todo.add(src);
+            if (!upToDate(new File(cache, name), src, limit)) todo.add(src);
         }
         File[] present = cache.listFiles();
         if (present != null)
@@ -185,17 +196,79 @@ public final class TextureCache {
         return todo;
     }
 
-    static boolean upToDate(File entry, File src) {
-        if (!entry.isFile() || entry.length() < HEADER) return false;
+    static boolean upToDate(File entry, File src, int limit) {
+        ByteBuffer b = header(entry, src);
+        return b != null && b.getInt(20) >>> 16 == dropped(b.getInt(12), b.getInt(16), b.getInt(20) & 0xffff, limit);
+    }
+
+    /** The entry's header when it was made from this very source file, else null. */
+    private static ByteBuffer header(File entry, File src) {
+        if (!entry.isFile() || entry.length() < HEADER) return null;
         try (RandomAccessFile raf = new RandomAccessFile(entry, "r")) {
             byte[] head = new byte[HEADER];
             raf.readFully(head);
             ByteBuffer b = ByteBuffer.wrap(head).order(ByteOrder.LITTLE_ENDIAN);
             return b.getInt(0) == MAGIC && b.getInt(4) == VERSION
-                    && b.getLong(24) == src.length() && b.getLong(32) == src.lastModified();
+                    && b.getLong(24) == src.length() && b.getLong(32) == src.lastModified() ? b : null;
         } catch (IOException e) {
-            return false;
+            return null;
         }
+    }
+
+    /** Unity's mipmap limit for the instance's texture tier: how many top mips it never uploads. */
+    public static int mipmapLimit(GameInstance gi) {
+        int tier = gi.settings().getTexTier();
+        return tier == com.rimdroid.InstanceSettings.TEX_ULTRA ? 2 : tier == com.rimdroid.InstanceSettings.TEX_LOW ? 1 : 0;
+    }
+
+    /** How many top mips of such a texture the cache leaves out. Never leaves a side under 64. */
+    static int dropped(int w, int h, int mips, int limit) {
+        if (w < LIMITED_SIDE && h < LIMITED_SIDE) return 0;
+        int d = Math.max(0, Math.min(limit, mips - 1));
+        while (d > 0 && Math.min(w, h) >> d < 64) d--;
+        return d;
+    }
+
+    /** Bytes of the mips from (inclusive) to (exclusive) of a texture in the given format. */
+    static long mipBytes(int format, int w, int h, int from, int to) {
+        long total = 0;
+        for (int i = from; i < to; i++) {
+            long lw = Math.max(1, w >> i), lh = Math.max(1, h >> i);
+            total += format == FMT_RGBA32 ? lw * lh * 4
+                    : ((lw + 3) / 4) * ((lh + 3) / 4) * (format == FMT_ETC2_RGB ? 8 : 16);
+        }
+        return total;
+    }
+
+    /** Cuts the mips the tier does not need off an entry that is otherwise current (no encoding);
+     *  false when there is no such entry or it already has fewer than needed. */
+    private static boolean trim(File entry, File src, int limit) throws IOException {
+        ByteBuffer b = header(entry, src);
+        if (b == null) return false;
+        int format = b.getInt(8), w = b.getInt(12), h = b.getInt(16), mips = b.getInt(20) & 0xffff;
+        int have = b.getInt(20) >>> 16, want = dropped(w, h, mips, limit);
+        if (have > want || entry.length() != HEADER + mipBytes(format, w, h, have, mips)) return false;
+        if (have == want) return true;
+        b.putInt(20, mips | want << 16);
+        File tmp = new File(entry.getPath() + ".tmp");
+        try (FileInputStream in = new FileInputStream(entry); FileOutputStream out = new FileOutputStream(tmp)) {
+            out.write(b.array());
+            long at = HEADER + mipBytes(format, w, h, have, want), left = entry.length() - at;
+            while (left > 0) {
+                long n = in.getChannel().transferTo(at, left, out.getChannel());
+                if (n <= 0) throw new IOException("Short read of " + entry.getName());
+                at += n;
+                left -= n;
+            }
+        } catch (IOException e) {
+            tmp.delete();
+            throw e;
+        }
+        if (!tmp.renameTo(entry)) {
+            tmp.delete();
+            throw new IOException("Cannot replace " + entry.getName());
+        }
+        return true;
     }
 
     /** Encodes the given sources on a thread pool; progress from worker threads; stop flag honoured
@@ -215,13 +288,14 @@ public final class TextureCache {
         int threads = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() - 1));
         ExecutorService pool = Executors.newFixedThreadPool(threads);
         AtomicInteger done = new AtomicInteger(), written = new AtomicInteger();
-        int total = todo.size();
+        int total = todo.size(), limit = mipmapLimit(gi);
         long started = System.currentTimeMillis();
         for (File src : todo) {
             pool.execute(() -> {
                 if (!stop.get()) {
                     try {
-                        if (encode(src, new File(cache, key(root, src) + EXT))) written.incrementAndGet();
+                        File entry = new File(cache, key(root, src) + EXT);
+                        if (trim(entry, src, limit) || encode(src, entry, limit)) written.incrementAndGet();
                     } catch (Throwable t) {
                         Log.w(TAG, "Texture cache: " + src.getName() + ": " + t);
                     }
@@ -238,7 +312,7 @@ public final class TextureCache {
     }
 
     /** One source → one cache entry; false when the format is not ours (left to the game). */
-    static boolean encode(File src, File dst) throws IOException {
+    static boolean encode(File src, File dst, int limit) throws IOException {
         int[] info = new int[2];
         byte[] data;
         String lower = src.getName().toLowerCase(Locale.ROOT);
@@ -248,7 +322,7 @@ public final class TextureCache {
             if (rgba == null) return false;
             data = TextureEncoder.encodeRgba(rgba, wh[0], wh[1], true, info);
             if (data == null) return false;
-            write(dst, info, wh[0], wh[1], src, data);
+            write(dst, info, wh[0], wh[1], src, data, limit);
             return true;
         }
         BitmapFactory.Options o = new BitmapFactory.Options();
@@ -270,21 +344,22 @@ public final class TextureCache {
             }
             data = TextureEncoder.encodeBitmap(bmp, true, info);
             if (data == null) return false;
-            write(dst, info, bmp.getWidth(), bmp.getHeight(), src, data);
+            write(dst, info, bmp.getWidth(), bmp.getHeight(), src, data, limit);
             return true;
         } finally {
             bmp.recycle();
         }
     }
 
-    private static void write(File dst, int[] info, int w, int h, File src, byte[] data) throws IOException {
+    private static void write(File dst, int[] info, int w, int h, File src, byte[] data, int limit) throws IOException {
+        int drop = dropped(w, h, info[1], limit), skip = (int) mipBytes(info[0], w, h, 0, drop);
         ByteBuffer head = ByteBuffer.allocate(HEADER).order(ByteOrder.LITTLE_ENDIAN);
-        head.putInt(MAGIC).putInt(VERSION).putInt(info[0]).putInt(w).putInt(h).putInt(info[1])
+        head.putInt(MAGIC).putInt(VERSION).putInt(info[0]).putInt(w).putInt(h).putInt(info[1] | drop << 16)
             .putLong(src.length()).putLong(src.lastModified());
         File tmp = new File(dst.getPath() + ".tmp");
         try (FileOutputStream out = new FileOutputStream(tmp)) {
             out.write(head.array());
-            out.write(data);
+            out.write(data, skip, data.length - skip);
         }
         if (!tmp.renameTo(dst)) {
             tmp.delete();

@@ -136,8 +136,8 @@ public final class NativeEngine {
         // texture mipmap limit, applied by il2mono. 1 = every texture half size, 2 = a quarter;
         // render-target atlases (pawns, animals) have no mips and stay as they are.
         int tier = is.getTexTier();
-        env.add("RIMDROID_TEXTURE_MIPMAP_LIMIT=" + (tier == com.rimdroid.InstanceSettings.TEX_ULTRA ? 2
-                : tier == com.rimdroid.InstanceSettings.TEX_LOW ? 1 : 0));
+        // The texture cache leaves out the mips this limit drops, so both read the same number.
+        env.add("RIMDROID_TEXTURE_MIPMAP_LIMIT=" + TextureCache.mipmapLimit(instance));
         // Unity without secondary command buffers: on a Mali-G615 Arm's driver loses the device on
         // them (the menu, or the world right after, the picture frozen); other Malis run without it
         // and lose fps with it, so Auto turns it on for the G615 only (ValDroid, POCO X6 Pro 2026-10-07).

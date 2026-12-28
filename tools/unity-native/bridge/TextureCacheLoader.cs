@@ -86,7 +86,10 @@ namespace RimDroid
             int format = BitConverter.ToInt32(bytes, 8);
             int width = BitConverter.ToInt32(bytes, 12);
             int height = BitConverter.ToInt32(bytes, 16);
-            int mips = BitConverter.ToInt32(bytes, 20);
+            // The upper half: how many top mips the launcher left out, those the texture tier's mipmap
+            // limit keeps off the GPU anyway (TextureCache.dropped).
+            int mips = BitConverter.ToInt32(bytes, 20) & 0xffff;
+            int dropped = BitConverter.ToInt32(bytes, 20) >> 16;
             long srcSize = BitConverter.ToInt64(bytes, 24);
             long srcMtime = BitConverter.ToInt64(bytes, 32);
             var info = new FileInfo(path);
@@ -99,8 +102,17 @@ namespace RimDroid
                 // Same rule as il2mono's LoadImage hook: the mipmap limit (texture tier) must not
                 // blur icons and small sprites.
                 if (width < 1024 && height < 1024) tex.ignoreMipmapLimit = true;
-                var data = new byte[bytes.Length - Header];
-                Buffer.BlockCopy(bytes, Header, data, 0, data.Length);
+                // Left-out mips are filled with zeroes, which only works while Unity really skips
+                // them: under any other limit the game loads the picture itself.
+                if (dropped > 0 && tex.activeMipmapLimit < dropped)
+                {
+                    UnityEngine.Object.Destroy(tex);
+                    stale++;
+                    return null;
+                }
+                int missing = MipBytes(format, width, height, dropped);
+                var data = new byte[missing + bytes.Length - Header];
+                Buffer.BlockCopy(bytes, Header, data, missing, bytes.Length - Header);
                 tex.LoadRawTextureData(data);
                 tex.name = Path.GetFileNameWithoutExtension(path);
                 tex.filterMode = FilterMode.Trilinear;
@@ -113,6 +125,19 @@ namespace RimDroid
                 UnityEngine.Object.Destroy(tex);
                 throw;
             }
+        }
+
+        // Bytes of the first `count` mips; mirrors TextureCache.mipBytes in the launcher.
+        static int MipBytes(int format, int width, int height, int count)
+        {
+            int total = 0;
+            for (int i = 0; i < count; i++)
+            {
+                int w = Math.Max(1, width >> i), h = Math.Max(1, height >> i);
+                total += format == (int)TextureFormat.RGBA32 ? w * h * 4
+                    : (w + 3) / 4 * ((h + 3) / 4) * (format == (int)TextureFormat.ETC2_RGB ? 8 : 16);
+            }
+            return total;
         }
 
         // Mirrors TextureCache.key in the launcher.

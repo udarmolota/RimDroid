@@ -1,14 +1,18 @@
 package com.rimdroid.input;
 
+import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.view.MotionEvent;
 
+import com.rimdroid.R;
+
 /**
  * A tappable on-screen button bound to a single {@link Binding} (mouse button, scroll,
  * or key). Hold mode (default): injects press on touch-down, release on touch-up.
  * Toggle mode: first tap latches the binding pressed, second tap releases it.
+ * Tap-replace mode (mouse): latches the button to replace screen taps and drags.
  * Mouse-button bindings act at the shared cursor (set by {@link MouseStickElement}).
  */
 public class ButtonElement extends ControlElement {
@@ -22,6 +26,10 @@ public class ButtonElement extends ControlElement {
     private Shape shape;
     private String text;
     private boolean isToggle;
+    private boolean isTapReplace;
+    private int stylusCode;
+    private boolean stylusHeld = false;
+    public static final int STYLUS_ERASER_MASK = 1 << 29;   // synthetic bit for TOOL_TYPE_ERASER
     private Binding binding;
     // Picture shown instead of the label (IconPacks); the label is the fallback when the file is gone.
     private String icon;
@@ -45,6 +53,8 @@ public class ButtonElement extends ControlElement {
         this.shape = parseShape(d.shape);
         this.text = d.text != null ? d.text : "";
         this.isToggle = d.isToggle;
+        this.isTapReplace = d.isTapReplace;
+        this.stylusCode = d.stylusCode;
         this.binding = (d.bindings != null && d.bindings.length > 0)
                 ? Binding.fromName(d.bindings[0], Binding.MOUSE_LEFT) : Binding.MOUSE_LEFT;
         this.icon = d.icon;
@@ -89,7 +99,9 @@ public class ButtonElement extends ControlElement {
                 if (pointerId < 0 && isPointOver(e.getX(idx), e.getY(idx))) {
                     pointerId = pid;
                     view.maybeHaptic();   // light tick on press, only if the user enabled haptics
-                    if (isToggle) {
+                    if (isTapReplace && binding.kind == Binding.Kind.MOUSE) {
+                        view.toggleTapMouseButton(this);
+                    } else if (isToggle) {
                         toggledOn = !toggledOn;
                         view.inject(binding, toggledOn);
                     } else {
@@ -104,7 +116,7 @@ public class ButtonElement extends ControlElement {
             case MotionEvent.ACTION_CANCEL: {
                 boolean cancel = (action == MotionEvent.ACTION_CANCEL);
                 if (cancel || pid == pointerId) {
-                    if (!isToggle) view.inject(binding, false);
+                    if (!isToggle && !(isTapReplace && binding.kind == Binding.Kind.MOUSE)) view.inject(binding, false);
                     pointerId = -1;
                     view.invalidate();
                     return !cancel;
@@ -116,20 +128,26 @@ public class ButtonElement extends ControlElement {
     }
 
     @Override public void reset() {
-        if (pointerId >= 0 && !isToggle) view.inject(binding, false);
+        if (pointerId >= 0 && !isToggle && !(isTapReplace && binding.kind == Binding.Kind.MOUSE)) view.inject(binding, false);
         if (isToggle && toggledOn) { view.inject(binding, false); toggledOn = false; }
+        if (isTapReplace && toggledOn) { toggledOn = false; }
+        if (stylusHeld) {
+            if (!isToggle && !(isTapReplace && binding.kind == Binding.Kind.MOUSE) && binding.kind != Binding.Kind.MOUSE)
+                view.inject(binding, false);
+            stylusHeld = false;
+        }
         pointerId = -1;
     }
 
     /** Clear a stale HOLD press but keep an intentional toggle latch (it should survive across taps). */
     @Override public void clearStalePointer() {
-        if (pointerId >= 0 && !isToggle) view.inject(binding, false);
+        if (pointerId >= 0 && !isToggle && !(isTapReplace && binding.kind == Binding.Kind.MOUSE)) view.inject(binding, false);
         pointerId = -1;
     }
 
     @Override public void draw(Canvas c) {
         float cx = centerX(), cy = centerY(), hw = halfW(), hh = halfH();
-        boolean active = (pointerId >= 0) || (isToggle && toggledOn);
+        boolean active = (pointerId >= 0) || stylusHeld || ((isToggle || isTapReplace) && toggledOn);
         int baseA = alpha;
         fill.setColor(0x00FFFFFF | ((active ? Math.min(255, baseA + 60) : (int)(baseA * 0.35f)) << 24));
         stroke.setColor(0x00FFFFFF | (Math.min(255, baseA + 40) << 24));
@@ -176,6 +194,8 @@ public class ButtonElement extends ControlElement {
         d.shape = shape.name();
         d.text = text;
         d.isToggle = isToggle;
+        d.isTapReplace = isTapReplace;
+        d.stylusCode = stylusCode;
         d.bindings = new String[]{ binding.name() };
         d.icon = icon;
         d.iconNoTint = iconNoTint;
@@ -188,7 +208,58 @@ public class ButtonElement extends ControlElement {
     public Binding getBinding() { return binding; }
     public void setBinding(Binding b) { reset(); this.binding = b; }
     public boolean isToggle() { return isToggle; }
+    public boolean isToggledOn() { return toggledOn; }
+    public void setToggledOn(boolean on) { this.toggledOn = on; }
     public void setToggle(boolean t) { reset(); this.isToggle = t; }
+    public boolean isTapReplace() { return isTapReplace; }
+    public void setTapReplace(boolean r) { reset(); this.isTapReplace = r; }
+    public int getStylusCode() { return stylusCode; }
+    public void setStylusCode(int code) { reset(); this.stylusCode = code; }
+
+    /** True while this mouse button should replace screen taps and drags. */
+    public boolean isMouseReplaceActive() {
+        if (binding.kind != Binding.Kind.MOUSE) return false;
+        if (stylusCode != 0 && (stylusHeld || ((isToggle || isTapReplace) && toggledOn))) return true;
+        return isTapReplace && toggledOn;
+    }
+
+    /** Handles stylus button press/release across hold, toggle, and tap-replace modes. */
+    public void onStylusButton(boolean down) {
+        if (down == stylusHeld) return;
+        stylusHeld = down;
+        if (down) {
+            view.maybeHaptic();
+            if (isTapReplace && binding.kind == Binding.Kind.MOUSE) {
+                view.toggleTapMouseButton(this);
+            } else if (isToggle) {
+                toggledOn = !toggledOn;
+                if (binding.kind != Binding.Kind.MOUSE) view.inject(binding, toggledOn);
+            } else {
+                if (binding.kind != Binding.Kind.MOUSE) view.inject(binding, true);
+            }
+        } else {
+            if (!isToggle && !(isTapReplace && binding.kind == Binding.Kind.MOUSE)) {
+                if (binding.kind != Binding.Kind.MOUSE) view.inject(binding, false);
+            }
+        }
+        view.invalidate();
+    }
+
+    /** Human-readable label for a recorded stylus mask (<0) or KeyEvent code (>0). */
+    public static String stylusCodeLabel(Context ctx, int code) {
+        if (code == 0) return ctx.getString(R.string.editor_stylus_none);
+        if (code < 0) {
+            int mask = -code;
+            if (mask == MotionEvent.BUTTON_STYLUS_PRIMARY) return ctx.getString(R.string.editor_stylus_primary);
+            if (mask == MotionEvent.BUTTON_STYLUS_SECONDARY) return ctx.getString(R.string.editor_stylus_secondary);
+            if (mask == STYLUS_ERASER_MASK) return ctx.getString(R.string.editor_stylus_eraser);
+            if (mask == MotionEvent.BUTTON_SECONDARY) return ctx.getString(R.string.editor_stylus_right);
+            if (mask == MotionEvent.BUTTON_TERTIARY) return ctx.getString(R.string.editor_stylus_middle);
+            return ctx.getString(R.string.editor_stylus_mask, Integer.toHexString(mask));
+        }
+        String s = android.view.KeyEvent.keyCodeToString(code);
+        return s.startsWith("KEYCODE_") ? s.substring(8) : s;
+    }
     public String getText() { return text; }
     public void setText(String t) { this.text = t != null ? t : ""; }
     public Shape getShape() { return shape; }

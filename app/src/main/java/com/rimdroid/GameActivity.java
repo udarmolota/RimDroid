@@ -336,7 +336,9 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
     private com.rimdroid.input.MouseKeyboardHandler mouseKb;  // physical mouse + keyboard -> SDL injection
     private String instanceName;   // the launched instance (null for the smoke test)
     private final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
-    private float tapDownX, tapDownY; private long tapDownT; private boolean tapMoved;
+    private float tapDownX, tapDownY;
+    private int dragBtnPressed;   // tap-replace mouse button held during drag (0 = none)
+    private long tapDownT; private boolean tapMoved;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -411,6 +413,8 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
             com.rimdroid.InstanceSettings is = new com.rimdroid.InstanceSettings(instanceName);
             renderScale = is.getEffectiveRenderScale(sw, sh);
             dragPanEnabled = is.isDragPan();
+            hideCursorOnTouch = is.isHideCursorOnTouch();
+            blockTouchInput = is.isBlockTouchInput();
             reverseLandscape = is.isReverseLandscape();
             fixedRes = is.getFixedResMode();
             try { nativeSetFpsCap(is.getFpsCap()); } catch (UnsatisfiedLinkError ignored) {}
@@ -617,6 +621,9 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
     // Pinch-zoom and two-finger pan: only non-stick touches reach here (overlay returns false for them).
     @Override
     public boolean onTouchEvent(MotionEvent e) {
+        // Block bare-screen finger/stylus; mouse, keyboard, gamepad and controls stay active.
+        if (blockTouchInput && com.rimdroid.input.InputControlsView.isTouchOrStylus(e))
+            return true;
         if (scaleDetector != null) scaleDetector.onTouchEvent(e);
         if (e.getPointerCount() >= 2 || scaling) {   // pinch-zoom + two-finger pan
             ui.removeCallbacks(longPressRunnable);   // a 2nd finger cancels the pending right-click
@@ -645,12 +652,17 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
         float d = getResources().getDisplayMetrics().density;
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
+                if (hideCursorOnTouch && controls != null) controls.setCursorVisible(false);
                 tapDownX = e.getX(); tapDownY = e.getY(); tapDownT = System.currentTimeMillis(); tapMoved = false;
+                // Sync pointer to the finger before click or drag.
+                try { touchInput(0, gameX(tapDownX), gameY(tapDownY)); } catch (UnsatisfiedLinkError ig) {}
                 lastPanX = e.getX(); lastPanY = e.getY();
                 panGestureOwned = true;     // we received this gesture's DOWN → it's a real map touch
                 longPressFired = false;
                 ui.removeCallbacks(longPressRunnable);
-                ui.postDelayed(longPressRunnable, LONG_PRESS_MS);   // held-still finger → right-click
+                // Skip long-press right-click while tap-replace is active.
+                if (controls == null || controls.getActiveTapReplaceButton() == 0)
+                    ui.postDelayed(longPressRunnable, LONG_PRESS_MS);   // held-still finger → right-click
                 return true;
             case MotionEvent.ACTION_MOVE: {
                 if (!panGestureOwned) return true;   // leaked MOVE from a button press → never pan
@@ -661,7 +673,15 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
                     if (!tapMoved) ui.removeCallbacks(longPressRunnable);   // it's a drag, not a long-press
                     tapMoved = true;
                 }
-                if (tapMoved && dragPanEnabled) {
+                int rep = controls != null ? controls.getActiveTapReplaceButton() : 0;
+                if (tapMoved && rep != 0) {
+                    if (dragBtnPressed == 0) {
+                        dragBtnPressed = rep;
+                        try { buttonInput(dragBtnPressed, 1, gameX(tapDownX), gameY(tapDownY)); } catch (UnsatisfiedLinkError ig) {}
+                    }
+                    lastPanX = e.getX(); lastPanY = e.getY();
+                    try { touchInput(0, gameX(lastPanX), gameY(lastPanY)); } catch (UnsatisfiedLinkError ig) {}
+                } else if (tapMoved && dragPanEnabled) {
                     // Only pan if the finger actually MOVED since last frame (gate out jitter); a
                     // displaced-but-still finger must NOT keep the camera accelerating.
                     boolean sliding = Math.abs(e.getX() - lastPanX) + Math.abs(e.getY() - lastPanY) > 2 * d;
@@ -676,20 +696,23 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
             }
             case MotionEvent.ACTION_UP:
                 releasePan();
+                endTwoPan();   // fallback if 2nd finger lifted first
                 ui.removeCallbacks(longPressRunnable);   // released → no long-press
                 // A quick tap = left click. If the long-press already fired a right-click, do NOT
                 // also left-click (that would double-act). tapMoved/scaling still exclude drags/pinch.
                 if (panGestureOwned && !tapMoved && !scaling && !longPressFired
                         && System.currentTimeMillis() - tapDownT < 250) {
-                    final int gx = gameX(e.getX()), gy = gameY(e.getY());
+                    final int gx = gameX(tapDownX), gy = gameY(tapDownY);
+                    final int btn = controls != null ? controls.getTapMouseButton() : 1;
                     try {
-                        buttonInput(1, 1, gx, gy);   // direct tap = left click at finger
-                        ui.postDelayed(() -> buttonInput(1, 0, gx, gy), 50);
+                        buttonInput(btn, 1, gx, gy);   // tap = left click or tap-replace
+                        ui.postDelayed(() -> buttonInput(btn, 0, gx, gy), 50);
                     } catch (UnsatisfiedLinkError ig) {}
                 }
                 panGestureOwned = false;
                 return true;
             case MotionEvent.ACTION_CANCEL:
+                endTwoPan();
                 releasePan();
                 ui.removeCallbacks(longPressRunnable);
                 panGestureOwned = false;
@@ -719,6 +742,8 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
     // press nudges the map to the top-left" bug). We only pan when we own the gesture from its DOWN.
     private boolean panGestureOwned;
     private boolean dragPanEnabled = true;   // per-instance (Settings → "Drag the map to pan")
+    private boolean hideCursorOnTouch;       // per-instance (Settings → "Hide drawn cursor on touch")
+    private boolean blockTouchInput;         // per-instance (Settings → "Block touch input")
     private boolean reverseLandscape;        // per-instance (Settings → "Mirror the picture"); default OFF
 
     // Long-press = right-click. RimWorld uses right-click for context orders (move here, prioritise…),
@@ -757,6 +782,10 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
     }
 
     private void releasePan() {
+        if (dragBtnPressed != 0) {
+            try { buttonInput(dragBtnPressed, 0, gameX(lastPanX), gameY(lastPanY)); } catch (UnsatisfiedLinkError ig) {}
+            dragBtnPressed = 0;
+        }
         ui.removeCallbacks(panIdleRelease);
         for (int i = 0; i < 4; i++) setPan(i, false);
     }
@@ -891,6 +920,7 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
         if (xs != null) {
             try { xs.keyboard.onKeyEvent(event); } catch (Throwable ignored) {}
         }
+        if (!blockTouchInput && controls != null && controls.onStylusKey(event)) return true;
         if (mouseKb != null && mouseKb.onKey(event)) return true;   // physical keyboard
         if (gamepad != null && gamepad.onKey(event)) return true;
         return super.dispatchKeyEvent(event);
@@ -898,6 +928,7 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
 
     @Override
     public boolean onGenericMotionEvent(MotionEvent event) {
+        if (!blockTouchInput && controls != null) controls.onStylusMotion(event);
         if (gamepad != null && gamepad.onMotion(event)) return true;
         if (mouseKb != null && mouseKb.onGenericMotion(event)) return true;   // mouse move/wheel/buttons
         return super.onGenericMotionEvent(event);
@@ -908,7 +939,14 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
         if (mouseKb != null && mouseKb.onTouch(event)) return true;
-        return super.dispatchTouchEvent(event);
+        if (blockTouchInput) return super.dispatchTouchEvent(event);
+        // Release stylus state after UP/CANCEL so tap sees the held button.
+        int act = event.getActionMasked();
+        boolean after = act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL;
+        if (!after && controls != null) controls.onStylusMotion(event);
+        boolean res = super.dispatchTouchEvent(event);
+        if (after && controls != null) controls.onStylusMotion(event);
+        return res;
     }
 
     @Override

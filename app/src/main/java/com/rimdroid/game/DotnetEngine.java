@@ -148,6 +148,7 @@ public final class DotnetEngine {
         retargetX64Assemblies(game);
         DotnetPatcher.patchPlatformChecks(game);
         DotnetPatcher.gpuTextureEncoder(game, !bcConversion(gi));
+        DotnetPatcher.singleLevelTextures(game);
         DotnetPatcher.laxGameAssembly(game);
         patchMods(game);
         File[] gameFiles = game.listFiles();

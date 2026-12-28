@@ -206,6 +206,63 @@ final class DotnetPatcher {
         }
     }
 
+    /**
+     * A block-compressed texture whose file holds one level gets one level. Texture2D.NewFileTexture
+     * takes "one level in the file" for "make the smaller ones yourself" and gives the texture a full
+     * chain, but UploadLevels generates mips for uncompressed formats only: the levels of a BC texture
+     * past the file's own stay unwritten. On a PC nobody samples them; here libvulkan.so's texture
+     * shrink drops level 0 of a big texture and shows the rest, so the screen got leftover memory.
+     * RimWorld 1.7.5041 ships all of UI/HeroArt that way (menu background, game title, expansion
+     * icons, storytellers). With one level the shrink leaves the texture alone.
+     * <pre>
+     * mips > 1 ? mips : CalculateMipCount(width, height, 1)              as compiled, 18 bytes
+     * format >= 10 ? mips : CalculateMipCount(width, height, 1)          patched, same length
+     * </pre>
+     * The formats are Unity's TextureFormat numbers: below 10 are the plain ones (RGBA32 = 4), 10 is
+     * DXT1, 12 DXT5, 24 to 27 BC6H, BC7, BC4, BC5.
+     */
+    static void singleLevelTextures(File gameDir) {
+        File f = new File(gameDir, "Waylith.dll"), orig = new File(gameDir, "Waylith.dll.rdorig");
+        if (!f.isFile()) return;
+        try {
+            byte[] b = Files.readAllBytes(f.toPath());
+            int result = singleLevelTextures(b);
+            if (result < 0) Log.w(TAG, "Waylith.dll: Texture2D.NewFileTexture is not the code we know, left alone");
+            if (result <= 0) return;
+            if (!orig.exists()) Files.copy(f.toPath(), orig.toPath());
+            Files.write(f.toPath(), b);
+            Log.i(TAG, "Waylith.dll: compressed textures keep the levels their file has");
+        } catch (Exception e) {
+            Log.w(TAG, "cannot patch the texture level count in Waylith.dll: " + e);
+        }
+    }
+
+    /** Patches {@code b} in place: 1 = patched, 0 = already was, -1 = other code there. */
+    static int singleLevelTextures(byte[] b) {
+        int at = new Meta(b).methodCode("Waylith.Rendering", "Texture2D", "NewFileTexture");
+        if (at < 0) return -1;
+        // ldarg.s mips; ldc.i4.1; bgt.s +10; ldarg.2; ldarg.3; ldc.i4.1; call CalculateMipCount; br.s +2;
+        // ldarg.s mips; stloc.0
+        int[] old = { 0x0e, 5, 0x17, 0x30, 10, 0x04, 0x05, 0x17, 0x28, -1, -1, -1, -1, 0x2b, 2, 0x0e, 5, 0x0a };
+        // ldarg.s mips; ldarg.s format; ldc.i4.s 10; bge.s +9; pop; ldarg.2; ldarg.3; ldc.i4.1;
+        // call CalculateMipCount; stloc.0
+        int[] now = { 0x0e, 5, 0x0e, 4, 0x1f, 10, 0x2f, 9, 0x26, 0x04, 0x05, 0x17, 0x28, -1, -1, -1, -1, 0x0a };
+        if (matches(b, at, now)) return 0;
+        if (!matches(b, at, old)) return -1;
+        byte[] token = java.util.Arrays.copyOfRange(b, at + 9, at + 13);
+        for (int i = 0; i < now.length; i++) if (now[i] >= 0) b[at + i] = (byte) now[i];
+        System.arraycopy(token, 0, b, at + 13, 4);
+        return 1;
+    }
+
+    /** Whether {@code pattern} (-1 = any byte) stands at {@code at}. */
+    private static boolean matches(byte[] b, int at, int[] pattern) {
+        if (at + pattern.length > b.length) return false;
+        for (int i = 0; i < pattern.length; i++)
+            if (pattern[i] >= 0 && (b[at + i] & 0xff) != pattern[i]) return false;
+        return true;
+    }
+
     /** The game's own logic; mods reach into it (see {@link #laxGameAssembly}). */
     static final String GAME_ASSEMBLY = "Assembly-CSharp.dll";
 

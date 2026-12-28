@@ -354,8 +354,18 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
             // The 1.6 built-in mod is no use on 1.7 (see BuiltinControllerUiMod.install): off if on.
             com.rimdroid.BuiltinControllerUiMod.setActive(new File(gamePath), false);
             String safe = com.rimdroid.game.SafeStart.gameArgument(new File(gamePath));   // a safe start's own data folder
+            java.util.List<String> gameArgs = new java.util.ArrayList<>();
+            if (safe != null) gameArgs.add(safe);
+            // The game's own switch (since 1.7.5041, older builds ignore it): textures compressed on
+            // the CPU. 5041 split its BC7 compute shader into two passes, opaque blocks and the rest,
+            // and on Adreno (610 and 840 both) some blocks of the texture atlases are written by
+            // neither: black squares and bits of other sprites, worst in the small mips, so rubble
+            // turned into coloured dots when zoomed out. The engine keeps CPU-made textures in a cache
+            // folder of their own (tag "bc7f..s"), so the damaged ones are not picked up again.
+            // GPUs without BC have the GPU encoder off already (DotnetPatcher.gpuTextureEncoder).
+            if (!DotnetEngine.bcConversion(gi)) gameArgs.add("-CpuTextureEncode");
             int code = runClr(coreclr, assembly, logFile.getAbsolutePath(), keys, values,
-                    safe != null ? new String[] { safe } : new String[0]);
+                    gameArgs.toArray(new String[0]));
             Log.i(TAG, "runClr returned " + code);
             append("\n=== finished: " + code + " ===\n");
         } catch (Throwable t) {

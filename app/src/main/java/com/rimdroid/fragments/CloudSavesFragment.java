@@ -54,6 +54,10 @@ public class CloudSavesFragment extends Fragment {
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     private TextInputEditText etUser, etPass;
+    // The shared Steam sign-in (com.rimdroid.steam.SteamLogin): "Remember", or the remembered account.
+    private android.widget.CheckBox cbRemember;
+    private View tilUser, tilPass, rowSaved;
+    private Button btnSavedAccount;
     private Spinner spInstance;
     private Button btnGo;
     private TextView goNote, log;
@@ -75,6 +79,13 @@ public class CloudSavesFragment extends Fragment {
 
         etUser = view.findViewById(R.id.et_cloud_user);
         etPass = view.findViewById(R.id.et_cloud_pass);
+        tilUser = view.findViewById(R.id.til_cloud_user);
+        tilPass = view.findViewById(R.id.til_cloud_pass);
+        cbRemember = view.findViewById(R.id.cb_cloud_remember);
+        rowSaved = view.findViewById(R.id.row_cloud_saved);
+        btnSavedAccount = view.findViewById(R.id.btn_cloud_saved_account);
+        btnSavedAccount.setOnClickListener(x -> showSavedAccount());
+        refreshLogin();
         spInstance = view.findViewById(R.id.sp_cloud_instance);
         btnGo = view.findViewById(R.id.btn_cloud_go);
         goNote = view.findViewById(R.id.tv_cloud_go_note);
@@ -125,17 +136,24 @@ public class CloudSavesFragment extends Fragment {
             Toast.makeText(requireContext(), R.string.choose_instance_first, Toast.LENGTH_SHORT).show();
             return;
         }
-        String u = text(etUser), p = text(etPass);
-        if (u.isEmpty() || p.isEmpty()) {
-            Toast.makeText(requireContext(), R.string.cloud_saves_need_login, Toast.LENGTH_SHORT).show();
-            return;
+        android.content.Context appCtx = requireContext().getApplicationContext();
+        // The remembered sign-in, or this one (kept only if "Remember" is ticked).
+        com.rimdroid.steam.SteamLogin login = com.rimdroid.steam.SteamLogin.saved(appCtx);
+        if (login == null) {
+            String u = text(etUser), p = text(etPass);
+            if (u.isEmpty() || p.isEmpty()) {
+                Toast.makeText(requireContext(), R.string.cloud_saves_need_login, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            login = com.rimdroid.steam.SteamLogin.credentials(appCtx, u, p, cbRemember.isChecked());
+            etPass.setText("");
         }
         busy(true);
         log.setText("");
         if (pullDirection) {
             final File temp = pullTempDir(gi);
             appendLog(getString(R.string.cloud_saves_log_connecting));
-            new Thread(SteamCloudSpike.forPull(u, p, RIMWORLD_APP_ID, temp, savesDirOf(gi), new Callbacks() {
+            new Thread(SteamCloudSpike.forPull(login, RIMWORLD_APP_ID, temp, savesDirOf(gi), new Callbacks() {
                 @Override public void onDone(String message) {
                     ui.post(() -> {
                         appendLog("— " + message);
@@ -146,7 +164,7 @@ public class CloudSavesFragment extends Fragment {
             }), "CloudSavesPull").start();
         } else {
             appendLog(getString(R.string.cloud_saves_log_connecting));
-            new Thread(SteamCloudSpike.forPush(u, p, RIMWORLD_APP_ID, gi.getName(), new Callbacks()),
+            new Thread(SteamCloudSpike.forPush(login, RIMWORLD_APP_ID, gi.getName(), new Callbacks()),
                     "CloudSavesPush").start();
         }
     }
@@ -317,12 +335,45 @@ public class CloudSavesFragment extends Fragment {
         if (!isAdded()) return;
         progress.setVisibility(b ? View.VISIBLE : View.GONE);
         btnGo.setEnabled(!b);
+        if (!b) refreshLogin();   // a sync that just ended may have saved or lost the sign-in
+        btnSavedAccount.setEnabled(!b);
+        cbRemember.setEnabled(!b);
         // Hold the process at foreground-service priority for the whole operation. Android freezes a
         // backgrounded app and kills its Steam connection mid-transfer — the failure the game
         // downloader already hit — and signing in deliberately sends the user to Steam Mobile.
         android.content.Context appCtx = requireContext().getApplicationContext();
         if (b) com.rimdroid.DownloadKeepAliveService.start(appCtx, getString(R.string.cloud_saves_keepalive));
         else com.rimdroid.DownloadKeepAliveService.stop(appCtx);
+    }
+
+    /** The sign-in fields, or the remembered account in their place. */
+    private void refreshLogin() {
+        if (rowSaved == null || !isAdded()) return;
+        com.rimdroid.steam.SteamLogin saved = com.rimdroid.steam.SteamLogin.saved(requireContext());
+        int fields = saved == null ? View.VISIBLE : View.GONE;
+        tilUser.setVisibility(fields);
+        tilPass.setVisibility(fields);
+        cbRemember.setVisibility(fields);
+        if (saved != null) cbRemember.setChecked(false);
+        rowSaved.setVisibility(saved == null ? View.GONE : View.VISIBLE);
+        btnSavedAccount.setText(saved == null ? "" : saved.accountName());
+    }
+
+    /** The remembered account: what is kept, and Forget. */
+    private void showSavedAccount() {
+        android.content.Context appCtx = requireContext().getApplicationContext();
+        com.rimdroid.steam.SteamLogin saved = com.rimdroid.steam.SteamLogin.saved(appCtx);
+        if (saved == null) { refreshLogin(); return; }
+        new MaterialAlertDialogBuilder(requireActivity(), R.style.ThemeOverlay_RimDroid_ButtonDialog)
+                .setTitle(saved.accountName())
+                .setMessage(getString(R.string.steam_session_account_info, saved.accountName()))
+                .setPositiveButton(android.R.string.ok, null)
+                .setNegativeButton(R.string.steam_session_forget, (d, w) -> {
+                    if (!com.rimdroid.steam.SteamLogin.forget(appCtx))
+                        Toast.makeText(appCtx, R.string.steam_session_forget_failed, Toast.LENGTH_LONG).show();
+                    refreshLogin();
+                })
+                .show();
     }
 
     private String text(TextInputEditText e) {

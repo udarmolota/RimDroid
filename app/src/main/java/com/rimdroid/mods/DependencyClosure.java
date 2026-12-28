@@ -10,7 +10,7 @@ import java.util.Set;
 
 /**
  * The dependency closure of a mod list: what has to be added so that every active mod has all its
- * modDependencies on. The installed ones are switched on, and what they need in turn is added the
+ * modDependencies on (one of a dependency's alternativePackageIds counts). The installed ones are switched on, and what they need in turn is added the
  * same way; the ones not installed are left to download. The opposite way out is
  * {@link DependencyKernel}, which switches off the mods that need what is missing.
  */
@@ -31,11 +31,12 @@ public final class DependencyClosure {
             ModList.Mod m = installed.get(todo.poll());
             if (m == null) continue;
             for (ModList.Dependency d : m.dependencies) {
-                if (on.contains(d.packageId)) continue;
-                if (installed.containsKey(d.packageId)) {
-                    on.add(d.packageId);
-                    r.enable.add(d.packageId);
-                    todo.add(d.packageId);
+                if (d.foundIn(on) != null) continue;   // it or one of its alternatives is on
+                String have = d.foundIn(installed.keySet());
+                if (have != null) {
+                    on.add(have);
+                    r.enable.add(have);
+                    todo.add(have);
                 } else if (seenMissing.add(d.packageId)) {
                     r.missing.add(d);
                 }

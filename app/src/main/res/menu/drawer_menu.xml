@@ -42,6 +42,10 @@
             android:icon="@drawable/mt_icon_save"
             android:title="@string/nav_cloud_saves" />
         <item
+            android:id="@+id/action_steam_account"
+            android:icon="@drawable/ic_steam"
+            android:title="@string/steam_account_menu" />
+        <item
             android:id="@+id/action_gog_login"
             android:icon="@drawable/ic_gog"
             android:title="@string/nav_gog_login" />

@@ -61,6 +61,7 @@
     <li><a href="#picture">Imagem e fluidez</a></li>
     <li><a href="#controls">Controles</a></li>
     <li><a href="#saves">Jogos salvos e configurações</a></li>
+    <li><a href="#steam-account">Conta Steam e tempo de jogo</a></li>
     <li><a href="#compat-mode">Modo de compatibilidade</a></li>
     <li><a href="#engine">Motor</a></li>
     <li><a href="#performance">Como tirar o máximo de desempenho</a></li>
@@ -112,8 +113,10 @@
         <h3>1. Pela Steam, dentro do app</h3>
         <ol>
             <li>Toque em <b>Jogo</b> na barra inferior, aba <b>Jogo</b>.</li>
-            <li>Escolha <b>RimWorld 1.6</b> ou, se o app oferecer, <b>RimWorld 1.7</b>. A 1.7
-                vem do branch principal da Steam, a versão oficial.</li>
+            <li>Escolha <b>RimWorld 1.6</b> ou, se o app oferecer, <b>RimWorld 1.7</b>. A Ludeon
+                atualiza a 1.7 com frequência, e uma build nova pode ainda não funcionar bem no RimDroid.
+                Com <b>Última build compatível com o RimDroid</b> marcada (o padrão) o app baixa uma que
+                funciona; desmarque-a para a mais nova da Steam.</li>
             <li>Entre com a sua conta Steam. Seus dados vão só para a Steam e não são guardados.
                 Aprove o login no app Steam Mobile ou digite o código do Steam Guard.</li>
             <li>Toque em <b>Baixar</b>. O jogo é salvo como .zip em <b>Download/RimDroid</b>, com o
@@ -237,7 +240,7 @@
             está na lista mas sem a pasta. Feche o jogo antes: enquanto ele está aberto a lista não
             pode ser mudada.</li>
         <li><b>Ordenar</b> organiza os mods ativos como os autores pedem (o que um mod precisa
-            carrega antes dele): primeiro o Harmony, depois o Core e as DLC. Antes de mudar algo,
+            carrega antes dele): primeiro o Harmony, depois o Core e as DLC, depois os frameworks e as bibliotecas; os mods sem regra ficam no lugar (tocar e segurar <b>Ordenar</b> os põe em ordem alfabética, como no RimPy). Antes de mudar algo,
             mostra quantos mods vão mudar de lugar e quais mods necessários faltam (com o número no
             Workshop) ou estão desligados. <b>Instalar faltantes</b> baixa do Workshop os que faltam
             e os instala na instância já ativados (Ordenar os coloca no lugar); o que um download
@@ -269,6 +272,10 @@
             de todos os mods</b>, pergunta por todos de uma vez. Um botão verde indica uma atualização:
             toque nele para baixá-la e instalá-la. Os mods continuam ativados ou desativados como
             estavam. Funciona para mods da Workshop.</li>
+        <li><b>Reduzir as imagens grandes dos mods</b>, o botão com uma imagem no topo, procura nos mods
+            imagens de 2048 pixels ou mais e reduz a largura e a altura pelo menos pela metade. Elas
+            ocupam menos espaço e o primeiro início fica mais rápido, mas de perto ficam menos nítidas.
+            Os arquivos dos mods são alterados: para ter os originais de volta, baixe o mod de novo.</li>
     </ul>
 </section>
 
@@ -452,6 +459,26 @@
             login é aprovado no app Steam Mobile, então o Steam Guard precisa estar ativo lá. Quando
             o mesmo jogo salvo existe dos dois lados, você escolhe qual manter. Feche o jogo antes
             de enviar.</li>
+    </ul>
+</section>
+
+<hr>
+
+<section id="steam-account">
+    <h2>Conta Steam e tempo de jogo</h2>
+    <ul>
+        <li>Marque <b>Lembrar login da Steam</b> ao baixar o jogo, sincronizar os saves na nuvem da
+            Steam ou iniciar o jogo, e o RimDroid guarda o login neste celular (um token criptografado
+            da Steam, nunca a senha): não é mais preciso digitar os dados e aprovar no Steam Mobile
+            toda vez.</li>
+        <li><b>Conta Steam</b> no menu lateral mostra a conta lembrada; toque no nome para
+            <b>Esquecer login da Steam</b>.</li>
+        <li><b>Contar tempo de jogo na Steam</b> (na mesma tela, desligado por padrão): enquanto o
+            jogo roda, a Steam conta suas horas de RimWorld, como num PC. Sem um login lembrado, o
+            início do jogo pede seus dados primeiro; <b>Jogar sem a Steam</b> está sempre lá.
+            RimWorld não tem conquistas na Steam, então não há mais nada a enviar.</li>
+        <li>Não jogue RimWorld num PC com a mesma conta ao mesmo tempo: a Steam mantém só uma das
+            duas sessões.</li>
     </ul>
 </section>
 

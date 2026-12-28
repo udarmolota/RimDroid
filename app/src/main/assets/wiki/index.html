@@ -61,6 +61,7 @@
     <li><a href="#picture">Picture and frame rate</a></li>
     <li><a href="#controls">Controls</a></li>
     <li><a href="#saves">Saves and settings</a></li>
+    <li><a href="#steam-account">Steam account and play time</a></li>
     <li><a href="#compat-mode">Compatibility mode</a></li>
     <li><a href="#engine">Engine</a></li>
     <li><a href="#performance">Getting the best performance</a></li>
@@ -112,8 +113,10 @@
         <h3>1. From Steam, in the app</h3>
         <ol>
             <li>Tap <b>Game</b> on the bottom bar, tab <b>Game</b>.</li>
-            <li>Choose <b>RimWorld 1.6</b> or, where the app offers it, <b>RimWorld 1.7</b>. 1.7 comes
-                from Steam's main branch, the official release.</li>
+            <li>Choose <b>RimWorld 1.6</b> or, where the app offers it, <b>RimWorld 1.7</b>. Ludeon
+                updates 1.7 often, and a fresh build may not work properly in RimDroid yet. With
+                <b>Latest build compatible with RimDroid</b> ticked (the default) the app downloads a
+                build known to work; untick it for Steam's newest.</li>
             <li>Sign in with your Steam account. Your login goes to Steam only and is not stored.
                 Approve the sign-in in the Steam Mobile app, or enter the Steam Guard code.</li>
             <li>Tap <b>Download</b>. The game is saved as a .zip into <b>Download/RimDroid</b>,
@@ -233,7 +236,7 @@
             list this game version; <i>Not installed</i> is in the list but its folder is gone. Close the
             game first: while it runs the list cannot be changed.</li>
         <li><b>Sort</b> puts the active mods in the order their authors ask for (what a mod needs
-            loads before it), Harmony first, then Core and the DLC. It shows how many mods move, and
+            loads before it), Harmony first, then Core and the DLC, then frameworks and libraries; mods no rule places keep their places (a long press on <b>Sort</b> puts them in alphabetical order instead, as RimPy does). It shows how many mods move, and
             which needed mods are missing (with their Workshop number) or switched off, before
             anything changes. <b>Install missing</b> downloads the missing ones from the Workshop
             and installs them into the instance, switched on (Sort then puts them in place); what an
@@ -263,6 +266,10 @@
             updates</b>, asks for all of them at once. A green button means an update: tap it to
             download and install it. The mods stay on or off as they were. This works for mods from the
             Workshop.</li>
+        <li><b>Shrink big mod pictures</b>, the picture button at the top, finds mod pictures of 2048
+            pixels or more and makes them at least half as wide and high. They take less storage and the
+            first start is faster, but look softer up close. The mods' own files change: to get the
+            originals back, download the mod again.</li>
     </ul>
 </section>
 
@@ -442,6 +449,25 @@
             approved in the Steam Mobile app, so Steam Guard must be on there. When the same save
             exists on both sides, you choose which one to keep. Close the game before
             sending.</li>
+    </ul>
+</section>
+
+<hr>
+
+<section id="steam-account">
+    <h2>Steam account and play time</h2>
+    <ul>
+        <li>Tick <b>Remember Steam sign-in</b> when you download the game, sync Steam Cloud saves or
+            start the game, and RimDroid keeps the sign-in on this phone (an encrypted token from
+            Steam, never the password): no more login and Steam Mobile approval each time.</li>
+        <li><b>Steam Account</b> in the side menu shows the remembered account; tap its name to
+            <b>Forget Steam sign-in</b>.</li>
+        <li><b>Count play time on Steam</b> (same screen, off by default): while the game runs,
+            Steam counts your hours of RimWorld, as on a PC. Without a remembered sign-in the game
+            start asks for your login first; <b>Play without Steam</b> is always there. RimWorld
+            has no Steam achievements, so there is nothing else to send.</li>
+        <li>Do not play RimWorld on a PC with the same account at the same time: Steam keeps only
+            one of the two sessions.</li>
     </ul>
 </section>
 

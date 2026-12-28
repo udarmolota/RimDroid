@@ -538,6 +538,12 @@ public class LauncherFragment extends Fragment {
     }
 
     private void startGame(GameInstance gi) {
+        // "Count play time on Steam": a Steam sign-in first (or none), then the game counts the hours.
+        SteamPlaytimeLaunch.start(this, login -> launchGame(gi, login));
+    }
+
+    /** @param steam the Steam sign-in the game counts play time with, or null */
+    private void launchGame(GameInstance gi, com.rimdroid.steam.SteamLogin steam) {
         LauncherPreferences.requireSingleton().setLastInstanceName(gi.getName());
         clearLog();
 
@@ -548,7 +554,9 @@ public class LauncherFragment extends Fragment {
                 return;
             }
             appendLog("Starting RimWorld 1.7 on .NET (experimental)...");
-            requireContext().startActivity(com.rimdroid.game.DotnetEngine.launchIntent(requireContext(), gi));
+            android.content.Intent clr = com.rimdroid.game.DotnetEngine.launchIntent(requireContext(), gi);
+            com.rimdroid.steam.SteamPlaytime.putExtras(clr, steam);
+            requireContext().startActivity(clr);
             return;
         }
 
@@ -561,7 +569,9 @@ public class LauncherFragment extends Fragment {
             new Thread(() -> {
                 try {
                     if (gi.settings().isTexCache()) buildTextureCache(gi);
-                    app.startActivity(com.rimdroid.game.NativeEngine.prepare(app, gi));
+                    android.content.Intent unity = com.rimdroid.game.NativeEngine.prepare(app, gi);
+                    com.rimdroid.steam.SteamPlaytime.putExtras(unity, steam);
+                    app.startActivity(unity);
                 } catch (java.io.IOException | RuntimeException e) {
                     Log.e(TAG, "Native engine launch failed", e);
                     appendLog(app.getString(R.string.native_engine_failed, e.getMessage()));
@@ -572,6 +582,7 @@ public class LauncherFragment extends Fragment {
 
         android.content.Intent gameIntent = new android.content.Intent(requireContext(), GameActivity.class);
         gameIntent.putExtra(GameActivity.EXTRA_INSTANCE_NAME, gi.getName());   // per-instance scale + controls
+        com.rimdroid.steam.SteamPlaytime.putExtras(gameIntent, steam);
         requireContext().startActivity(gameIntent);
 
         new Thread(() -> {

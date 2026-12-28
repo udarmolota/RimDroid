@@ -9,14 +9,14 @@ rendering, touch controls, gamepad support, and mods.
 > Steam and GOG users can download the game and DLC they own right in the app; you can also import
 > your own game files as a ZIP.
 
-> [!WARNING]
-> **The app is still in beta.** All tested devices launch the game, but some need **Compatibility
-> mode** and behaviour is still per-device, not per-GPU brand. 
+> [!NOTE]
+> Behaviour can still differ per device: if the game does not start, try **Compatibility mode**
+> and send a bug report from the app.
 
 ## Features
 
 - ✔️ Runs **RimWorld 1.6** on ARM64 phones; **RimWorld 1.5** stays available as legacy
-- ✔️ **Native engine** (RimWorld 1.6, experimental, the default for new instances) — the game's own
+- ✔️ **Native engine** (RimWorld 1.6, the default for new instances) — the game's own
   engine built for Android, nothing emulated: the fastest way to play and the lightest on memory
 - ✔️ **Native ARM64 Mono** (RimWorld 1.6 on the emulated engine) — the game's own code runs natively
   instead of through x86 emulation, noticeably faster at high game speed
@@ -120,7 +120,7 @@ all speeds can look the same. That's expected: the simulation, not rendering, is
 - [x] Mods screen with load-order sorting; Workshop collections
 - [ ] Typing in more languages with the on-screen keyboard
 - [ ] Quality-of-life features
-- [ ] Stable release, out of beta — coming soon
+- [x] Stable release, out of beta (1.0.0)
 
 ## How it works
 
@@ -169,5 +169,6 @@ data we're missing, and they're how the device recommendations here will get mor
 - [liblinkernsbypass](https://github.com/bylaws/liblinkernsbypass) — Android linker namespace access
 - [Harmony](https://github.com/pardeike/Harmony) — required by mods
 - [Wishing-Qi](https://github.com/Wishing-Qi/RimDroid) — one-finger building placement on RimWorld 1.7 and two-finger map panning
+- [RimpyDroid](https://github.com/MushussuBabylon/RimpyDroid) by [MushussuBabylon](https://github.com/MushussuBabylon) (MIT) — the mod load-order sort (libraries first, top / bottom rules, alternative dependencies), used with the author's permission
 - [apomelov](https://github.com/apomelov) — installing several mod / DLC zips at once, "Install missing" for mod dependencies, and Workshop downloads that skip mods already up to date
-- [Zomdroid](https://github.com/udarmolota/zomdroid) (MIT) — architecture reference and inspiration; the gamepad remapper, the on-screen controls layout model and the controls editor are ported from it
+- [Zomdroid](https://github.com/udarmolota/zomdroid) (MIT) — architecture reference and inspiration; the gamepad remapper, the on-screen controls layout model, the controls editor and the remembered Steam sign-in with Steam play time are ported from it

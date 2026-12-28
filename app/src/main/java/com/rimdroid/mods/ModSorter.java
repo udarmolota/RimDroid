@@ -1,35 +1,51 @@
 package com.rimdroid.mods;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
- * Load-order sort from the rules mod authors declare in About.xml — the same rules RimWorld's own
- * auto-sort and RimSort start from: modDependencies (the dependency loads first), loadBefore /
- * loadAfter and their force- and ByVersion variants. On top of those come the rules players
- * collected for mods that do not declare them ({@link CommunityRules}, RimSort's database): more
- * loadBefore / loadAfter / incompatibleWith, and "load as early / as late as possible" (performance
- * mods such as RocketMan go last). Core and the DLC come right after anything that asks to load
- * before them (Harmony does), in their release order, ahead of every other mod.
+ * Load-order sort, after RimpyDroid's sorter (MIT, (c) 2026 MushussuBabylon,
+ * github.com/MushussuBabylon/RimpyDroid, used with the author's permission) — the way RimPy and
+ * RimSort order mods.
  *
- * The sort is stable: among mods free to go next it always takes the one that stood earliest, so a
- * mod moves only when a rule makes it, and a list that is already right comes back unchanged.
- * "Early" and "late" mods are only preferred among the ready ones, so they never contradict a rule.
- * The database contradicts itself in places (XML Extensions, HugsLib and Vanilla Expanded Framework
- * form a loop), so a collected rule is skipped when it would contradict the rules already taken —
- * the authors' own rules always win and only their contradictions are reported.
- * Contradicting rules (A before B, B before A) cannot all hold: they are reported, and the mod that
- * stood earliest goes first. Rules naming mods that are not active are ignored for the order.
+ * The rules, strongest first: what a mod needs (modDependencies, any of a dependency's
+ * alternativePackageIds) loads before it; then what its author declares in About.xml (loadBefore /
+ * loadAfter, their force- and ByVersion variants); then the rules players collected for mods that do
+ * not declare them ({@link CommunityRules}, RimSort's database). Each rule is taken only if it does
+ * not contradict the stronger ones taken before it, so the order always exists; a skipped author or
+ * dependency rule is reported (the database contradicts itself in places, so its skipped rules are not).
+ *
+ * Among the mods free to go next the sort prefers, in this order: Harmony, Core, the DLC in release
+ * order, mods the database wants on top, libraries (mods three or more others need, or named a
+ * library / framework, HugsLib), every other mod, and last the mods the database wants at the bottom
+ * (performance mods such as RocketMan) with everything that has to load after them. A mod that has to
+ * load before a preferred one is pulled up with it, so Harmony's rule to load before Core keeps it first.
+ *
+ * Mods no rule orders keep their places ({@link #sort} with alphabetical false: a list that is already
+ * right comes back unchanged), or go by name as in RimPy (alphabetical true).
  */
 public final class ModSorter {
     static final String[] OFFICIAL = { ModList.CORE, "ludeon.rimworld.royalty", "ludeon.rimworld.ideology",
             "ludeon.rimworld.biotech", "ludeon.rimworld.anomaly", "ludeon.rimworld.odyssey" };
+    private static final String HARMONY = "brrainz.harmony";
+
+    private static final int RANK_HARMONY = 0, RANK_CORE = 10, RANK_DLC = 20, RANK_TOP = 30,
+            RANK_LIBRARY = 40, RANK_NORMAL = 50, RANK_BOTTOM = 60;
+    /** Needed by this many active mods: a library. */
+    private static final int LIBRARY_DEPENDENTS = 3;
+    private static final Pattern LIBRARY_WORDS =
+            Pattern.compile("(^|[^a-z])(lib|library|libraries|framework)([^a-z]|$)|hugslib");
+    /** At most this many contradictions are listed. */
+    private static final int MAX_CONFLICTS = 30;
 
     public static final class Result {
         public final List<String> order = new ArrayList<>();
@@ -38,104 +54,117 @@ public final class ModSorter {
         public final List<ModList.Dependency> missing = new ArrayList<>();
         /** Required, installed, but switched off: their mods. */
         public final List<ModList.Mod> inactive = new ArrayList<>();
-        /** Mods whose rules contradict each other. */
+        /** For each missing dependency (its packageId) and each inactive mod (its id): the names of
+         *  the active mods that need it, in load order. */
+        public final Map<String, List<String>> neededBy = new HashMap<>();
+        /** "A → B": a dependency or author rule that was skipped, the opposite already being required. */
         public final List<String> conflicts = new ArrayList<>();
         /** "A ↔ B": both on, one says it is incompatible with the other. */
         public final List<String> incompatible = new ArrayList<>();
     }
 
     public static Result sort(List<String> current, Map<String, ModList.Mod> installed,
-                              Map<String, CommunityRules.Rule> community) {
+                              Map<String, CommunityRules.Rule> community, boolean alphabetical) {
         Result r = new Result();
         List<String> ids = new ArrayList<>(new LinkedHashSet<>(current));
-        Map<String, Integer> pos = new HashMap<>();
-        for (int i = 0; i < ids.size(); i++) pos.put(ids.get(i), i);
+        int n = ids.size();
+        Map<String, Integer> index = new HashMap<>();
+        for (int i = 0; i < n; i++) index.put(ids.get(i), i);
+        List<List<Integer>> succ = new ArrayList<>();
+        for (int i = 0; i < n; i++) succ.add(new ArrayList<>());
 
-        Map<String, Set<String>> after = new HashMap<>();   // id -> ids that must come after it
-        Map<String, Integer> incoming = new HashMap<>();
-        for (String id : ids) { after.put(id, new LinkedHashSet<>()); incoming.put(id, 0); }
-
-        Set<String> beforeOfficial = new HashSet<>();   // mods that ask to load before Core or a DLC
+        // ---- the rules, strongest first, each only if it keeps the order possible ----
         for (String id : ids) {
             ModList.Mod m = installed.get(id);
             if (m == null) continue;
-            for (String b : m.loadBefore) {
-                edge(id, b, after, incoming);
-                for (String o : OFFICIAL) if (o.equals(b)) beforeOfficial.add(id);
-            }
-            for (String a : m.loadAfter) edge(a, id, after, incoming);
-            for (ModList.Dependency d : m.dependencies) edge(d.packageId, id, after, incoming);
+            for (ModList.Dependency d : m.dependencies)
+                for (String dep : d.allIds()) rule(dep, id, true, ids, index, succ, installed, r);
         }
-        Map<String, Integer> tier = new HashMap<>();   // 0 as early as possible, 1 normal, 2 as late as possible
         for (String id : ids) {
-            CommunityRules.Rule c = community.get(id);
-            tier.put(id, c == null ? 1 : c.loadBottom ? 2 : c.loadTop ? 0 : 1);
-            if (c == null || installed.get(id) != null && installed.get(id).official) continue;
-            for (String b : c.loadBefore) for (String o : OFFICIAL) if (o.equals(b)) beforeOfficial.add(id);
+            ModList.Mod m = installed.get(id);
+            if (m == null) continue;
+            for (String a : m.loadAfter) rule(a, id, true, ids, index, succ, installed, r);
+            for (String b : m.loadBefore) rule(id, b, true, ids, index, succ, installed, r);
         }
-        // Core, then the DLC in release order, ahead of every other mod not asking otherwise.
-        String prev = null;
-        for (String o : OFFICIAL) {
-            if (!pos.containsKey(o)) continue;
-            if (prev != null) edge(prev, o, after, incoming);
-            prev = o;
-        }
-        if (prev != null) {
-            for (String id : ids) {
-                ModList.Mod m = installed.get(id);
-                boolean official = m != null && m.official;
-                if (!official && !beforeOfficial.contains(id) && !isOfficialId(id)) edge(prev, id, after, incoming);
-            }
-        }
-
-        // The collected rules last, each only if it keeps the order possible.
         for (String id : ids) {
             CommunityRules.Rule c = community.get(id);
             if (c == null) continue;
-            for (String b : c.loadBefore) softEdge(id, b, after, incoming);
-            for (String a : c.loadAfter) softEdge(a, id, after, incoming);
+            for (String a : c.loadAfter) rule(a, id, false, ids, index, succ, installed, r);
+            for (String b : c.loadBefore) rule(id, b, false, ids, index, succ, installed, r);
         }
 
-        // Kahn's algorithm, always taking the earliest-standing ready mod of the earliest tier.
-        PriorityQueue<String> ready = new PriorityQueue<>((a, b) -> {
-            int t = tier.get(a) - tier.get(b);
-            return t != 0 ? t : pos.get(a) - pos.get(b);
+        // ---- preference ranks ----
+        Map<String, Integer> dependents = new HashMap<>();
+        for (String id : ids) {
+            ModList.Mod m = installed.get(id);
+            if (m == null) continue;
+            for (ModList.Dependency d : m.dependencies) {
+                String hit = d.foundIn(index.keySet());
+                if (hit != null) dependents.merge(hit, 1, Integer::sum);
+            }
+        }
+        int[] rank = new int[n];
+        for (int i = 0; i < n; i++) {
+            String id = ids.get(i);
+            Integer deps = dependents.get(id);
+            rank[i] = baseRank(id, installed.get(id), community.get(id), deps == null ? 0 : deps);
+        }
+        // What has to load after a bottom mod cannot come before it: the bottom too.
+        ArrayDeque<Integer> stack = new ArrayDeque<>();
+        for (int i = 0; i < n; i++) if (rank[i] == RANK_BOTTOM) stack.push(i);
+        while (!stack.isEmpty()) {
+            int v = stack.pop();
+            for (int w : succ.get(v)) if (rank[w] != RANK_BOTTOM) { rank[w] = RANK_BOTTOM; stack.push(w); }
+        }
+        // A mod that has to load before a preferred one is pulled up to its rank.
+        int[] topo = plainTopo(n, succ);
+        for (int k = topo.length - 1; k >= 0; k--) {
+            int v = topo[k];
+            for (int w : succ.get(v)) if (rank[w] < rank[v]) rank[v] = rank[w];
+        }
+
+        // ---- Kahn's algorithm: of the mods free to go next, the best rank, then the tie-break ----
+        String[] name = new String[n];
+        for (int i = 0; i < n; i++) {
+            ModList.Mod m = installed.get(ids.get(i));
+            name[i] = (m != null ? m.name : ids.get(i)).toLowerCase(Locale.ROOT) + "\u0000" + ids.get(i);
+        }
+        PriorityQueue<Integer> ready = new PriorityQueue<>(Math.max(n, 1), (a, b) -> {
+            if (rank[a] != rank[b]) return Integer.compare(rank[a], rank[b]);
+            if (alphabetical) {
+                int c = name[a].compareTo(name[b]);
+                if (c != 0) return c;
+            }
+            return Integer.compare(a, b);   // where it stood
         });
-        for (String id : ids) if (incoming.get(id) == 0) ready.add(id);
-        Set<String> placed = new HashSet<>();
-        while (placed.size() < ids.size()) {
-            if (ready.isEmpty()) {
-                // A cycle: report what is left, place the earliest of it to break it.
-                String first = null;
-                for (String id : ids) if (!placed.contains(id) && (first == null || pos.get(id) < pos.get(first))) first = id;
-                if (r.conflicts.isEmpty()) for (String id : ids) if (!placed.contains(id) && incoming.get(id) > 0) r.conflicts.add(id);
-                incoming.put(first, 0);
-                ready.add(first);
-            }
-            String id = ready.poll();
-            if (placed.contains(id)) continue;
-            placed.add(id);
-            r.order.add(id);
-            for (String next : after.get(id)) {
-                if (placed.contains(next)) continue;
-                int n = incoming.get(next) - 1;
-                incoming.put(next, n);
-                if (n == 0) ready.add(next);
-            }
+        int[] in = new int[n];
+        for (int v = 0; v < n; v++) for (int w : succ.get(v)) in[w]++;
+        for (int i = 0; i < n; i++) if (in[i] == 0) ready.add(i);
+        while (!ready.isEmpty()) {
+            int v = ready.poll();
+            r.order.add(ids.get(v));
+            for (int w : succ.get(v)) if (--in[w] == 0) ready.add(w);
         }
-        for (int i = 0; i < r.order.size(); i++) if (!r.order.get(i).equals(ids.get(i))) r.moved++;
+        if (r.order.size() != n) {   // cannot happen (only rules that keep it acyclic were taken)
+            Set<String> placed = new HashSet<>(r.order);
+            for (String id : ids) if (!placed.contains(id)) r.order.add(id);
+        }
+        for (int i = 0; i < n; i++) if (!r.order.get(i).equals(ids.get(i))) r.moved++;
 
-        // Warnings: what the active mods need, and incompatible pairs.
+        // ---- warnings: what the active mods need, and incompatible pairs ----
         Set<String> active = new HashSet<>(ids), seenMissing = new HashSet<>(), seenInactive = new HashSet<>();
         Set<String> seenPairs = new HashSet<>();
         for (String id : ids) {
             ModList.Mod m = installed.get(id);
             if (m == null) continue;
             for (ModList.Dependency d : m.dependencies) {
-                if (active.contains(d.packageId)) continue;
-                ModList.Mod dep = installed.get(d.packageId);
-                if (dep == null) { if (seenMissing.add(d.packageId)) r.missing.add(d); }
-                else if (seenInactive.add(d.packageId)) r.inactive.add(dep);
+                if (d.foundIn(active) != null) continue;
+                String have = d.foundIn(installed.keySet());
+                String key = have == null ? d.packageId : have;
+                if (have == null) { if (seenMissing.add(d.packageId)) r.missing.add(d); }
+                else if (seenInactive.add(have)) r.inactive.add(installed.get(have));
+                List<String> who = r.neededBy.computeIfAbsent(key, k -> new ArrayList<>());
+                if (!who.contains(m.name)) who.add(m.name);
             }
             for (String other : m.incompatibleWith) incompatible(m, other, installed, active, seenPairs, r);
         }
@@ -148,44 +177,76 @@ public final class ModSorter {
         return r;
     }
 
-    /** Reports "m \u2194 other" once per pair, when both are on. */
+    /**
+     * "first loads before second", when both are in the list and second does not already have to load
+     * before first; a skipped rule that is not a collected one is reported.
+     */
+    private static void rule(String first, String second, boolean report, List<String> ids,
+                             Map<String, Integer> index, List<List<Integer>> succ,
+                             Map<String, ModList.Mod> installed, Result r) {
+        Integer u = index.get(first), v = index.get(second);
+        if (u == null || v == null || u.equals(v) || succ.get(u).contains(v)) return;
+        if (reaches(v, u, succ)) {
+            if (report && r.conflicts.size() < MAX_CONFLICTS)
+                r.conflicts.add(nameOf(first, installed) + " → " + nameOf(second, installed));
+            return;
+        }
+        succ.get(u).add(v);
+    }
+
+    private static boolean reaches(int from, int to, List<List<Integer>> succ) {
+        ArrayDeque<Integer> stack = new ArrayDeque<>();
+        boolean[] seen = new boolean[succ.size()];
+        stack.push(from);
+        seen[from] = true;
+        while (!stack.isEmpty()) {
+            int v = stack.pop();
+            if (v == to) return true;
+            for (int w : succ.get(v)) if (!seen[w]) { seen[w] = true; stack.push(w); }
+        }
+        return false;
+    }
+
+    private static int[] plainTopo(int n, List<List<Integer>> succ) {
+        int[] in = new int[n];
+        for (int v = 0; v < n; v++) for (int w : succ.get(v)) in[w]++;
+        int[] out = new int[n];
+        int count = 0;
+        ArrayDeque<Integer> queue = new ArrayDeque<>();
+        for (int i = 0; i < n; i++) if (in[i] == 0) queue.add(i);
+        while (!queue.isEmpty()) {
+            int v = queue.poll();
+            out[count++] = v;
+            for (int w : succ.get(v)) if (--in[w] == 0) queue.add(w);
+        }
+        return count == n ? out : java.util.Arrays.copyOf(out, count);
+    }
+
+    private static int baseRank(String id, ModList.Mod m, CommunityRules.Rule c, int dependents) {
+        if (HARMONY.equals(id)) return RANK_HARMONY;
+        if (ModList.CORE.equals(id)) return RANK_CORE;
+        for (int k = 1; k < OFFICIAL.length; k++) if (OFFICIAL[k].equals(id)) return RANK_DLC + k;
+        if (id.startsWith("ludeon.rimworld.") || m != null && m.official) return RANK_DLC + OFFICIAL.length;
+        if (c != null && c.loadTop) return RANK_TOP;
+        if (c != null && c.loadBottom) return RANK_BOTTOM;
+        if (dependents >= LIBRARY_DEPENDENTS) return RANK_LIBRARY;
+        String name = m != null ? m.name.toLowerCase(Locale.ROOT) : "";
+        if (LIBRARY_WORDS.matcher(id + " " + name).find()) return RANK_LIBRARY;
+        return RANK_NORMAL;
+    }
+
+    private static String nameOf(String id, Map<String, ModList.Mod> installed) {
+        ModList.Mod m = installed.get(id);
+        return m != null ? m.name : id;
+    }
+
+    /** Reports "m ↔ other" once per pair, when both are on. */
     private static void incompatible(ModList.Mod m, String other, Map<String, ModList.Mod> installed,
                                      Set<String> active, Set<String> seenPairs, Result r) {
         if (!active.contains(other)) return;
         String a = m.packageId, b = other;
         if (!seenPairs.add(a.compareTo(b) < 0 ? a + "|" + b : b + "|" + a)) return;
-        ModList.Mod o = installed.get(other);
-        r.incompatible.add(m.name + " \u2194 " + (o != null ? o.name : other));
-    }
-
-    private static boolean isOfficialId(String id) {
-        for (String o : OFFICIAL) if (o.equals(id)) return true;
-        return false;
-    }
-
-    /** {@link #edge}, unless second already has to load before first. */
-    private static void softEdge(String first, String second, Map<String, Set<String>> after, Map<String, Integer> incoming) {
-        if (first.equals(second) || !after.containsKey(first) || !after.containsKey(second)) return;
-        if (!reaches(second, first, after)) edge(first, second, after, incoming);
-    }
-
-    /** True when "from" must load before "to" through the rules so far. */
-    private static boolean reaches(String from, String to, Map<String, Set<String>> after) {
-        java.util.ArrayDeque<String> stack = new java.util.ArrayDeque<>();
-        Set<String> seen = new HashSet<>();
-        stack.push(from);
-        while (!stack.isEmpty()) {
-            String id = stack.pop();
-            if (id.equals(to)) return true;
-            if (seen.add(id)) for (String next : after.get(id)) if (!seen.contains(next)) stack.push(next);
-        }
-        return false;
-    }
-
-    /** "first loads before second", when both are in the list and the edge is new. */
-    private static void edge(String first, String second, Map<String, Set<String>> after, Map<String, Integer> incoming) {
-        if (first.equals(second) || !after.containsKey(first) || !after.containsKey(second)) return;
-        if (after.get(first).add(second)) incoming.put(second, incoming.get(second) + 1);
+        r.incompatible.add(m.name + " ↔ " + nameOf(other, installed));
     }
 
     private ModSorter() {}

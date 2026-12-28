@@ -208,7 +208,7 @@
     <string name="download_version_label">Версия игры</string>
     <string name="download_version_16">RimWorld 1.6</string>
     <string name="download_version_17">RimWorld 1.7</string>
-    <string name="download_version_17_note">RimWorld 1.7 скачивается из основной ветки Steam — это официальный релиз.</string>
+    <string name="download_version_17_note">Ludeon часто обновляют RimWorld 1.7, и свежая сборка может ещё плохо работать в RimDroid. С галочкой ниже скачается последняя совместимая с RimDroid сборка; снимите её, чтобы взять самую новую из Steam.</string>
     <string name="download_17_known_good">Последняя совместимая с RimDroid сборка</string>
     <string name="download_unstable">Манифест из ветки unstable (бета)</string>
     <string name="download_user_hint">Логин Steam</string>
@@ -332,7 +332,7 @@
     <string name="vk_compat_off">Выключено</string>
     <string name="vk_compat_hint">Включи, если картинка замирает на логотипе или в меню, а игра при этом продолжает работать. Картинка та же, Unity иначе собирает каждый кадр. Действует со следующего запуска.</string>
     <string name="release_notes_title">Что нового в v%1$s</string>
-    <string name="release_notes_body"><b>– Работает RimWorld 1.7.5026</b>\nСборки 5013 и новее снова запускаются. На 1.7 работает больше модов, в том числе Adaptive Storage.\n\n<b>– Обновления модов</b>\nЭкран модов: круглые стрелки проверяют мод, кнопка вверху — все сразу. Зелёная — обновление готово.\n\n<b>– Стройка одним пальцем на 1.6</b>\nКак на 1.7, на нативном движке.\n\n<b>– Кнопки двигаются прямо в игре</b>\nПодержите кнопку с глазом (V), перетащите, подержите ещё раз. Новое: тачпад и полоса прокрутки.\n\n<b>– Безопасный запуск</b>\nКарточка инстанса → ⋮ → Безопасный запуск: игра без ваших модов, чтобы отличить проблемы лаунчера от проблем модов.\n\n<i>Перед обновлением сделайте копию сохранений: нижнее меню → Импорт → Сохранения → Экспорт.</i></string>
+    <string name="release_notes_body"><b>– RimDroid 1.0: выход из беты</b>\nRimWorld 1.6 и 1.7 играются, с модами.\n\n<b>– RimWorld 1.7.5041</b>\nИсправлены чёрный фон меню, пропавшие картинки и цветные точки на карте. Первый запуск 1.7 после обновления может быть дольше обычного.\n\n<b>– Умная сортировка модов</b>\nЭкран модов → Сортировать: сначала библиотеки, зависимости и правила «загружать после» соблюдаются. Удерживайте кнопку — сортировка по алфавиту.\n\n<b>– Уменьшение больших картинок модов</b>\nКнопка на экране модов: моды займут меньше места, а первый запуск станет быстрее.\n\n<b>– Steam: вход один раз, часы идут</b>\nОтметьте «Запомнить вход в Steam» при скачивании игры или синхронизации облачных сохранений. Боковое меню → Аккаунт Steam → «Засчитывать время игры в Steam»: часы считаются, пока вы играете.\n\n<b>– Combat Extended на 1.7</b>\nВсе его патчи загружаются.\n\n<i>Перед обновлением сделайте копию сохранений: нижняя панель → Импорт → Сохранения → Экспорт.</i></string>
     <string name="nav_mods">Моды</string>
     <string name="mods_active">Включённые (%1$d) — в порядке загрузки</string>
     <string name="mods_inactive">Выключенные (%1$d)</string>
@@ -355,7 +355,7 @@
     <string name="mods_disable_all">Отключить все показанные</string>
     <string name="mods_disable_all_confirm">Отключить все показанные моды (%1$d)? Core и DLC останутся включены. Порядок загрузки модов потеряется: при повторном включении они встанут в конец — потом нажмите «Сортировать».</string>
     <string name="mods_enabled_n">Включено модов: %1$d. Нажмите «Сортировать», чтобы расставить их по порядку.</string>
-    <string name="mods_sort_hint">«Сортировать» расставляет включённые моды по правилам их авторов. Тяни мод за ≡, чтобы передвинуть; долгое нажатие — в начало / в конец.</string>
+    <string name="mods_sort_hint">«Сортировать» расставляет включённые моды по правилам их авторов; долгое нажатие на кнопку ставит моды, которым правила не задают место, по алфавиту. Тяни мод за ≡, чтобы передвинуть; долгое нажатие — в начало / в конец.</string>
     <string name="mods_sort_title">Порядок загрузки</string>
     <string name="mods_sort_moved">Передвинется модов: %1$d.</string>
     <string name="mods_sort_nochange">Порядок уже соответствует правилам модов.</string>
@@ -363,7 +363,7 @@
     <string name="mods_sort_missing">Нужны, но не установлены:</string>
     <string name="mods_sort_inactive">Нужны, но выключены:</string>
     <string name="mods_sort_incompatible">Несовместимы, включены оба:</string>
-    <string name="mods_sort_conflicts">Правила этих модов противоречат друг другу; они по возможности остаются на своих местах:</string>
+    <string name="mods_sort_conflicts">Эти правила противоречат более сильным и пропущены:</string>
     <string name="mods_install_missing">Установить недостающие</string>
     <string name="mods_enable_missing">Включить недостающие</string>
     <string name="mods_install_missing_manual">Установите вручную (анонимная загрузка из Steam их не достанет):</string>
@@ -519,4 +519,38 @@
     <string name="mods_update_current_one">Мод актуален.</string>
     <string name="mods_update_found">Обновления для модов: %1$d</string>
     <string name="mods_update_download">Скачать</string>
+
+    <!-- Steam account: the remembered sign-in and play time (ported from Zomdroid) -->
+    <string name="steam_account_menu">Аккаунт Steam</string>
+    <string name="steam_session_remember">Запомнить вход в Steam</string>
+    <string name="steam_session_account_label">Сохранённый аккаунт Steam:</string>
+    <string name="steam_session_account_info">Вход в Steam для %1$s хранится на этом телефоне в зашифрованном виде — для загрузок и подсчёта времени игры. Пароль не сохраняется.</string>
+    <string name="steam_session_forget">Забыть вход в Steam</string>
+    <string name="steam_session_saved">Вход в Steam сохранён на этом устройстве.</string>
+    <string name="steam_session_save_failed">Вход выполнен, но сохранить его не удалось.</string>
+    <string name="steam_session_forget_failed">Не удалось удалить сохранённый вход в Steam. Попробуйте ещё раз.</string>
+    <string name="steam_session_sign_in_again">Сохранённый вход в Steam больше недоступен. Войдите заново и подтвердите вход в Steam Guard.</string>
+    <string name="steam_account_sign_in">Войти</string>
+    <string name="steam_account_signed_in_label">Вход выполнен:</string>
+    <string name="steam_account_signed_out">Вход не выполнен</string>
+    <string name="steam_account_forget_confirm">Удалить сохранённый вход в Steam с этого телефона?</string>
+    <string name="steam_playtime_label">Засчитывать время игры в Steam</string>
+    <string name="steam_playtime_signin_title">Вход в Steam</string>
+    <string name="steam_playtime_play_without">Играть без Steam</string>
+    <string name="steam_playtime_step_connect">Подключение к Steam…</string>
+    <string name="steam_playtime_step_approve">Подтвердите вход в приложении Steam Mobile…</string>
+    <string name="steam_playtime_failed">Не удалось войти в Steam: %1$s</string>
+    <string name="steam_playtime_keepalive">Вход в Steam</string>
+    <string name="steam_required">Обязательно</string>
+    <string name="steam_account_remember_hint">Чтобы запомнить вход в Steam, отметьте «Запомнить вход в Steam» при скачивании игры, синхронизации облачных сохранений или запуске игры. Тогда RimDroid хранит на этом телефоне зашифрованный токен входа; сам пароль не сохраняется.</string>
+    <string name="steam_playtime_hint">При запуске игры RimDroid сначала входит в Steam: по запомненному входу или спрашивает логин. Пока игра запущена, Steam считает часы RimWorld. В окне входа всегда можно выбрать игру без Steam. Не играйте в RimWorld на ПК с того же аккаунта одновременно: Steam оставит только один из двух сеансов.</string>
+    <string name="mods_needed_by">нужен для: %1$s</string>
+    <string name="mods_needed_by_more">%1$s и ещё %2$d</string>
+    <!-- Mods screen: halve the oversized pictures of the installed mods -->
+    <string name="mods_shrink">Уменьшить большие картинки модов</string>
+    <string name="mods_shrink_looking">Ищу большие картинки…</string>
+    <string name="mods_shrink_none">В модах этого экземпляра нет больших картинок</string>
+    <string name="mods_shrink_confirm">Найдено картинок от %2$d пикселей: %1$d, всего %3$s. Их ширина и высота станут минимум вдвое меньше: займут меньше места, первый запуск быстрее, но вблизи они будут менее чёткими. Меняются сами файлы модов; вернуть оригиналы можно, только скачав мод заново.</string>
+    <string name="mods_shrink_go">Уменьшить</string>
+    <string name="mods_shrink_done">Уменьшено картинок: %1$d из %2$d. Освобождено: %3$s</string>
 </resources>

@@ -103,7 +103,7 @@
          only, like the release notes it is cut from. Read with getText, so <b>/<i> are kept; keep it on
          one line, because a line break inside a string resource turns into a leading space. -->
     <string name="release_notes_title">What\'s new in v%1$s</string>
-    <string name="release_notes_body"><b>– RimWorld 1.7.5026 works</b>\nBuilds 5013 and newer start again. More 1.7 mods work, Adaptive Storage too.\n\n<b>– Mod updates</b>\nMods screen: tap the round arrows to check a mod, or the top button to check them all. Green = update ready.\n\n<b>– Build with one finger on 1.6</b>\nSame as on 1.7, on the native engine.\n\n<b>– Move buttons in the game</b>\nHold the eye button (V), drag, hold it again. New: a touchpad and a scroll bar.\n\n<b>– Safe start</b>\nInstance card → ⋮ → Safe start: the game without your mods, to tell launcher problems from mod problems.\n\n<i>Before updating, back up your saves: bottom bar → Import → Saves → Export.</i></string>
+    <string name="release_notes_body"><b>– RimDroid 1.0: out of beta</b>\nRimWorld 1.6 and 1.7 are both playable, with mods.\n\n<b>– RimWorld 1.7.5041</b>\nFixed the black menu background, missing pictures and colored dots on the map. The first start of 1.7 after this update may take longer than usual.\n\n<b>– Smarter mod sorting</b>\nMods screen → Sort: libraries go first, dependencies and \"load after\" rules are respected. Hold Sort to sort alphabetically.\n\n<b>– Shrink big mod pictures</b>\nA button on the Mods screen: mods take less storage and the first start is faster.\n\n<b>– Steam: sign in once, hours count</b>\nTick \"Remember Steam sign-in\" when downloading the game or syncing cloud saves. Side menu → Steam Account → \"Count play time on Steam\": your hours count while you play.\n\n<b>– Combat Extended on 1.7</b>\nAll its patches load.\n\n<i>Before updating, back up your saves: bottom bar → Import → Saves → Export.</i></string>
     <!-- Drawer footer icon labels (accessibility) -->
     <string name="link_x">RimDroid on X</string>
     <string name="link_reddit">RimDroid on Reddit</string>
@@ -228,7 +228,7 @@
     <string name="download_version_label">Game version</string>
     <string name="download_version_16">RimWorld 1.6</string>
     <string name="download_version_17">RimWorld 1.7</string>
-    <string name="download_version_17_note">RimWorld 1.7 comes from Steam\'s main branch, the official release.</string>
+    <string name="download_version_17_note">Ludeon updates RimWorld 1.7 often, and a fresh build may not work properly in RimDroid yet. With the box below ticked you get the latest build compatible with RimDroid; untick it for Steam\'s newest.</string>
     <string name="download_17_known_good">Latest build compatible with RimDroid</string>
     <string name="download_unstable">Manifest from the unstable branch (beta)</string>
     <string name="download_user_hint">Steam username</string>
@@ -375,7 +375,7 @@
     <string name="mods_disable_all">Disable all shown</string>
     <string name="mods_disable_all_confirm">Disable all %1$d mods shown?\nCore and the DLC stay on. The load order of the mods will be lost; enabling them again adds them at the end — use Sort afterwards.</string>
     <string name="mods_enabled_n">%1$d mods enabled. Press Sort to put them in order.</string>
-    <string name="mods_sort_hint">Sort orders the active mods by the rules their authors give. Drag a mod by ≡ to move it; long-press for top / bottom.</string>
+    <string name="mods_sort_hint">Sort orders the active mods by the rules their authors give; long-press it to put the mods no rule places in alphabetical order. Drag a mod by ≡ to move it; long-press for top / bottom.</string>
     <string name="mods_sort_title">Load order</string>
     <string name="mods_sort_moved">%1$d mod(s) will move.</string>
     <string name="mods_sort_nochange">The order already follows the mods\' rules.</string>
@@ -383,7 +383,7 @@
     <string name="mods_sort_missing">Needed, but not installed:</string>
     <string name="mods_sort_inactive">Needed, but switched off:</string>
     <string name="mods_sort_incompatible">Incompatible, both on:</string>
-    <string name="mods_sort_conflicts">These mods\' rules contradict each other; they keep their places as far as possible:</string>
+    <string name="mods_sort_conflicts">These rules contradict stronger ones and were skipped:</string>
     <string name="mods_install_missing">Install missing</string>
     <string name="mods_enable_missing">Enable missing</string>
     <string name="mods_install_missing_manual">Install by hand (not available to an anonymous Steam download):</string>
@@ -540,4 +540,38 @@
     <string name="mods_update_current_one">This mod is up to date.</string>
     <string name="mods_update_found">Updates for %1$d mod(s)</string>
     <string name="mods_update_download">Download</string>
+
+    <!-- Steam account: the remembered sign-in and play time (ported from Zomdroid) -->
+    <string name="steam_account_menu">Steam Account</string>
+    <string name="steam_session_remember">Remember Steam sign-in</string>
+    <string name="steam_session_account_label">Saved Steam account:</string>
+    <string name="steam_session_account_info">The Steam sign-in for %1$s is kept on this phone, encrypted, for downloads and play time. The password is never saved.</string>
+    <string name="steam_session_forget">Forget Steam sign-in</string>
+    <string name="steam_session_saved">Steam sign-in saved on this device.</string>
+    <string name="steam_session_save_failed">Signed in, but the sign-in was not saved.</string>
+    <string name="steam_session_forget_failed">Could not remove the saved Steam sign-in. Try again.</string>
+    <string name="steam_session_sign_in_again">The saved Steam sign-in is no longer available. Sign in again and confirm with Steam Guard.</string>
+    <string name="steam_account_sign_in">Sign in</string>
+    <string name="steam_account_signed_in_label">Signed in:</string>
+    <string name="steam_account_signed_out">Not signed in</string>
+    <string name="steam_account_forget_confirm">Remove the saved Steam sign-in from this phone?</string>
+    <string name="steam_playtime_label">Count play time on Steam</string>
+    <string name="steam_playtime_signin_title">Steam sign-in</string>
+    <string name="steam_playtime_play_without">Play without Steam</string>
+    <string name="steam_playtime_step_connect">Connecting to Steam…</string>
+    <string name="steam_playtime_step_approve">Approve the sign-in in your Steam Mobile app…</string>
+    <string name="steam_playtime_failed">Steam sign-in failed: %1$s</string>
+    <string name="steam_playtime_keepalive">Signing in to Steam</string>
+    <string name="steam_required">Required</string>
+    <string name="steam_account_remember_hint">To remember your Steam sign-in, tick “Remember Steam sign-in” when you download the game, sync Cloud saves or start the game. RimDroid then keeps an encrypted sign-in token on this phone; the password itself is never saved.</string>
+    <string name="steam_playtime_hint">When you start the game, RimDroid signs in to Steam first: with the remembered sign-in, or it asks for your login. While the game runs, Steam counts the hours of RimWorld. The sign-in window always lets you play without Steam. Do not play RimWorld on a PC with the same account at the same time: Steam keeps only one of the two sessions.</string>
+    <string name="mods_needed_by">needed by: %1$s</string>
+    <string name="mods_needed_by_more">%1$s and %2$d more</string>
+    <!-- Mods screen: halve the oversized pictures of the installed mods -->
+    <string name="mods_shrink">Shrink big mod pictures</string>
+    <string name="mods_shrink_looking">Looking for big pictures…</string>
+    <string name="mods_shrink_none">No big pictures in this instance\'s mods</string>
+    <string name="mods_shrink_confirm">Found %1$d pictures of %2$d pixels or more, %3$s in total. They will be made at least half as wide and high: less storage and a faster first start, but they look softer up close. The mods\' own files change, and only downloading a mod again brings the originals back.</string>
+    <string name="mods_shrink_go">Shrink</string>
+    <string name="mods_shrink_done">Pictures shrunk: %1$d of %2$d. Freed: %3$s</string>
 </resources>

@@ -40,7 +40,7 @@ public final class DependencyKernel {
     }
 
     private static boolean allOn(ModList.Mod m, Set<String> on) {
-        for (ModList.Dependency d : m.dependencies) if (!on.contains(d.packageId)) return false;
+        for (ModList.Dependency d : m.dependencies) if (d.foundIn(on) == null) return false;
         return true;
     }
 

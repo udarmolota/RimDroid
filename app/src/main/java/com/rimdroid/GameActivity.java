@@ -344,6 +344,8 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
         super.onCreate(savedInstanceState);
 
         instanceName = getIntent().getStringExtra(EXTRA_INSTANCE_NAME);
+        // "Count play time on Steam" (the launcher signed in, SteamPlaytimeLaunch).
+        if (savedInstanceState == null) com.rimdroid.steam.SteamPlaytime.startInGame(this, getIntent());
 
         // adb-driven test runs (debug builds export this activity): "autolaunch" makes this
         // activity ALSO start the game itself — normally LauncherFragment does that half.
@@ -914,6 +916,7 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
     @Override
     protected void onDestroy() {
         running = false;
+        if (isFinishing()) com.rimdroid.steam.SteamPlaytime.stop();
         super.onDestroy();
         if (perfThread != null) perfThread.quitSafely();
         GameLauncher.destroyRimDroidWindow();

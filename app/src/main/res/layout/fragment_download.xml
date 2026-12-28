@@ -69,6 +69,7 @@
             android:orientation="vertical">
 
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/til_dl_user"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:hint="@string/download_user_hint"
@@ -81,6 +82,7 @@
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/til_dl_pass"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:hint="@string/download_pass_hint"
@@ -92,6 +94,38 @@
                     android:layout_height="wrap_content"
                     android:inputType="textPassword" />
             </com.google.android.material.textfield.TextInputLayout>
+
+            <CheckBox
+                android:id="@+id/cb_dl_remember"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/steam_session_remember" />
+
+            <!-- A remembered sign-in replaces the fields above; the account name opens what is kept and
+                 Forget (Steam Account in the menu shows the same). -->
+            <LinearLayout
+                android:id="@+id/row_dl_saved"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/steam_session_account_label" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_dl_saved_account"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:textAllCaps="false"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+            </LinearLayout>
 
             <!-- Shared game-version selector: applies to BOTH the game download and the DLC
                  download (a 1.6 base + 1.7 DLC, or vice-versa, would version-mismatch). -->
@@ -128,8 +162,8 @@
                 android:textAppearance="?attr/textAppearanceBodySmall"
                 android:layout_marginTop="4dp"
                 android:visibility="gone" />
-            <!-- On: the latest 1.7 build known to work in RimDroid; off: Steam's newest. Never shown since
-                 1.7 left beta (2026-12-03): DownloadFragment no longer reveals it, so it stays off. -->
+            <!-- On: the latest 1.7 build known to work in RimDroid; off: Steam's newest. DownloadFragment
+                 shows it for 1.7; on by default, as a fresh build may break (1.7.5041 did, 2026-12-28). -->
             <CheckBox
                 android:id="@+id/cb_dl_17_known_good"
                 android:layout_width="wrap_content"

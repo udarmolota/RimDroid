@@ -66,6 +66,10 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
     private TextView tvStatus;
     private View blockLogin, sectionGame, sectionDlc, sectionMods, sectionModsBrowser, tvLoginNote, btnInstallContent;
     private android.content.Context appCtx;   // for the keep-alive service (valid even if detached)
+    // The shared Steam sign-in (com.rimdroid.steam.SteamLogin): "Remember", or the remembered account.
+    private CheckBox cbRemember;
+    private View tilUser, tilPass, rowSaved;
+    private Button btnSavedAccount;
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -78,6 +82,13 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
         appCtx = requireContext().getApplicationContext();
         etUser     = v.findViewById(R.id.et_dl_user);
         etPass     = v.findViewById(R.id.et_dl_pass);
+        tilUser    = v.findViewById(R.id.til_dl_user);
+        tilPass    = v.findViewById(R.id.til_dl_pass);
+        cbRemember = v.findViewById(R.id.cb_dl_remember);
+        rowSaved   = v.findViewById(R.id.row_dl_saved);
+        btnSavedAccount = v.findViewById(R.id.btn_dl_saved_account);
+        btnSavedAccount.setOnClickListener(x -> showSavedAccount());
+        refreshLogin();
         etManifest = v.findViewById(R.id.et_dl_manifest);
         cbUnstable = v.findViewById(R.id.cb_dl_unstable);
         cbKnownGood17 = v.findViewById(R.id.cb_dl_17_known_good);
@@ -149,6 +160,7 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
         if (!com.rimdroid.game.DotnetEngine.isAvailable(appCtx)) rb17.setVisibility(View.GONE);
         rgVersion.setOnCheckedChangeListener((group, checkedId) -> {
             note17.setVisibility(checkedId == R.id.rb_dl_17 ? View.VISIBLE : View.GONE);
+            cbKnownGood17.setVisibility(checkedId == R.id.rb_dl_17 ? View.VISIBLE : View.GONE);
         });
         // The branch checkbox belongs to a manifest number: shown once one is typed.
         etManifest.addTextChangedListener(new android.text.TextWatcher() {
@@ -213,9 +225,9 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
         } catch (NumberFormatException ignored) { /* blank/invalid → default */ }
 
         SteamDownloadState st = SteamDownloadState.get();
-        SteamDownloadSpike dl = new SteamDownloadSpike(text(etUser), etPass.getText().toString(),
+        SteamDownloadSpike dl = new SteamDownloadSpike(makeLogin(),
                 manifestId, cbUnstable.isChecked(), selectedVersion(), st).knownGoodBuild(
-                        // Hidden since 1.7's release (the main branch is the tested build): off then.
+                        // Shown for 1.7 only (1.7.5041 broke textures, 2026-12-28: a tested build is the default again).
                         cbKnownGood17.getVisibility() == View.VISIBLE && cbKnownGood17.isChecked());
         st.begin(appCtx, null);          // the instance (and its driver) comes later, from the zip
         st.setActive(dl);
@@ -253,7 +265,7 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
         }
 
         SteamDownloadState st = SteamDownloadState.get();
-        SteamDownloadSpike dl = SteamDownloadSpike.forDlc(text(etUser), etPass.getText().toString(), dlcs,
+        SteamDownloadSpike dl = SteamDownloadSpike.forDlc(makeLogin(), dlcs,
                 selectedVersion(), st);
         st.begin(appCtx, null);
         st.setActive(dl);
@@ -389,9 +401,50 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
     }
 
     private boolean loginFilled() {
-        if (text(etUser).isEmpty()) { etUser.setError("Required"); return false; }
-        if (etPass.getText().toString().isEmpty()) { etPass.setError("Required"); return false; }
+        if (com.rimdroid.steam.SteamLogin.saved(appCtx) != null) return true;
+        if (text(etUser).isEmpty()) { etUser.setError(getString(R.string.steam_required)); return false; }
+        if (etPass.getText().toString().isEmpty()) { etPass.setError(getString(R.string.steam_required)); return false; }
         return true;
+    }
+
+    /** The remembered sign-in, or this one (kept only if "Remember" is ticked); the password leaves the field. */
+    private com.rimdroid.steam.SteamLogin makeLogin() {
+        com.rimdroid.steam.SteamLogin saved = com.rimdroid.steam.SteamLogin.saved(appCtx);
+        if (saved != null) return saved;
+        com.rimdroid.steam.SteamLogin login = com.rimdroid.steam.SteamLogin.credentials(appCtx, text(etUser),
+                etPass.getText().toString(), cbRemember.isChecked());
+        etPass.setText("");
+        return login;
+    }
+
+    /** The sign-in fields, or the remembered account in their place. */
+    private void refreshLogin() {
+        if (rowSaved == null) return;
+        com.rimdroid.steam.SteamLogin saved = com.rimdroid.steam.SteamLogin.saved(appCtx);
+        int fields = saved == null ? View.VISIBLE : View.GONE;
+        tilUser.setVisibility(fields);
+        tilPass.setVisibility(fields);
+        cbRemember.setVisibility(fields);
+        if (saved != null) cbRemember.setChecked(false);
+        rowSaved.setVisibility(saved == null ? View.GONE : View.VISIBLE);
+        btnSavedAccount.setText(saved == null ? "" : saved.accountName());
+    }
+
+    /** The remembered account: what is kept, and Forget. */
+    private void showSavedAccount() {
+        com.rimdroid.steam.SteamLogin saved = com.rimdroid.steam.SteamLogin.saved(appCtx);
+        if (saved == null) { refreshLogin(); return; }
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireActivity(),
+                R.style.ThemeOverlay_RimDroid_ButtonDialog)
+                .setTitle(saved.accountName())
+                .setMessage(getString(R.string.steam_session_account_info, saved.accountName()))
+                .setPositiveButton(android.R.string.ok, null)
+                .setNegativeButton(R.string.steam_session_forget, (d, w) -> {
+                    if (!com.rimdroid.steam.SteamLogin.forget(appCtx))
+                        Toast.makeText(appCtx, R.string.steam_session_forget_failed, Toast.LENGTH_LONG).show();
+                    refreshLogin();
+                })
+                .show();
     }
 
     private void beginUi() {
@@ -409,8 +462,11 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
         if (btnDlcStart != null) btnDlcStart.setEnabled(enabled);
         if (btnModsStart != null) btnModsStart.setEnabled(enabled);
         if (btnModsBrowser != null) btnModsBrowser.setEnabled(enabled);
+        if (enabled) refreshLogin();   // a download that just ended may have saved or lost the sign-in
         if (etUser != null) etUser.setEnabled(enabled);
         if (etPass != null) etPass.setEnabled(enabled);
+        if (cbRemember != null) cbRemember.setEnabled(enabled);
+        if (btnSavedAccount != null) btnSavedAccount.setEnabled(enabled);
         if (etManifest != null) etManifest.setEnabled(enabled);
         if (cbUnstable != null) cbUnstable.setEnabled(enabled);
         if (cbKnownGood17 != null) cbKnownGood17.setEnabled(enabled);
@@ -544,20 +600,7 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
 
     @Override
     public CompletableFuture<String> requestSteamGuardCode(boolean prevWrong, String email) {
-        final CompletableFuture<String> fut = new CompletableFuture<>();
-        mainH.post(() -> {
-            if (!isAdded()) { fut.complete(""); return; }
-            final EditText etCode = new EditText(requireActivity());
-            etCode.setHint(email != null ? ("Code emailed to " + email) : "Steam Guard code");
-            etCode.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-            new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireActivity())
-                    .setTitle(prevWrong ? "Code incorrect — try again" : "Enter Steam Guard code")
-                    .setView(etCode)
-                    .setCancelable(false)
-                    .setPositiveButton("OK", (d, w) -> fut.complete(etCode.getText().toString().trim()))
-                    .show();
-        });
-        return fut;
+        return SteamGuardDialog.ask(this, mainH, prevWrong, email);
     }
 
     /** Off-thread GPU detect → set the instance's recommended driver → inform the user. */

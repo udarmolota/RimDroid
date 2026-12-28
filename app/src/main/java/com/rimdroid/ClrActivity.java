@@ -188,6 +188,8 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         current = this;
+        // "Count play time on Steam": the session lives in this process, as long as the game does.
+        if (savedInstanceState == null) com.rimdroid.steam.SteamPlaytime.startInGame(this, getIntent());
         System.loadLibrary("glfw");
         String instanceName = getIntent().getStringExtra(EXTRA_INSTANCE);
         InstanceSettings settings = instanceName != null ? new InstanceSettings(instanceName) : null;
@@ -580,6 +582,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
     }
 
     @Override protected void onDestroy() {
+        if (isFinishing()) com.rimdroid.steam.SteamPlaytime.stop();
         if (waylithCreated) nativeDestroy(isFinishing());
         if (current == this) current = null;
         super.onDestroy();

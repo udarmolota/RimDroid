@@ -42,10 +42,28 @@ public final class ModList {
     /** A required mod as About.xml names it (modDependencies). */
     public static final class Dependency {
         public final String packageId, displayName, workshopId;   // workshopId "" when not given
-        Dependency(String packageId, String displayName, String workshopId) {
+        /** Other packageIds that satisfy it as well (alternativePackageIds), lower case. */
+        public final List<String> alternatives;
+        Dependency(String packageId, String displayName, String workshopId, List<String> alternatives) {
             this.packageId = packageId;
             this.displayName = displayName;
             this.workshopId = workshopId;
+            this.alternatives = alternatives;
+        }
+
+        /** The packageId and its alternatives. */
+        public List<String> allIds() {
+            List<String> out = new ArrayList<>(1 + alternatives.size());
+            out.add(packageId);
+            out.addAll(alternatives);
+            return out;
+        }
+
+        /** The first of {@link #allIds} in the set, or null: what satisfies this dependency there. */
+        public String foundIn(java.util.Collection<String> ids) {
+            if (ids.contains(packageId)) return packageId;
+            for (String a : alternatives) if (ids.contains(a)) return a;
+            return null;
         }
     }
 
@@ -192,7 +210,14 @@ public final class ModList {
                 for (Element li : versioned(root, "modDependencies", v)) {
                     String dep = text(li, "packageId").toLowerCase(Locale.ROOT);
                     if (dep.isEmpty()) continue;
-                    mod.dependencies.add(new Dependency(dep, text(li, "displayName"), workshopId(text(li, "steamWorkshopUrl"))));
+                    List<String> alternatives = new ArrayList<>();
+                    Element alt = child(li, "alternativePackageIds");
+                    if (alt != null) for (Element a : children(alt, "li")) {
+                        String id2 = a.getTextContent().trim().toLowerCase(Locale.ROOT);
+                        if (!id2.isEmpty() && !id2.equals(dep) && !alternatives.contains(id2)) alternatives.add(id2);
+                    }
+                    mod.dependencies.add(new Dependency(dep, text(li, "displayName"),
+                            workshopId(text(li, "steamWorkshopUrl")), alternatives));
                 }
                 out.add(mod);
             } catch (Exception e) {

@@ -71,6 +71,9 @@ public class NativeGameOverlay extends FrameLayout
             com.rimdroid.game.NativeLog.start(storage.getInstanceDir(instanceName),
                     ((Activity) context).getIntent().getStringExtra(NativeEngine.EXTRA_LAUNCH_CONFIG));
         }
+        // "Count play time on Steam": the session lives in the player's process, as long as the game does.
+        if (context instanceof Activity)
+            com.rimdroid.steam.SteamPlaytime.startInGame(context, ((Activity) context).getIntent());
         if (context instanceof Activity) {
             try {
                 inject = context.getClass().getMethod("injectInputEvent", InputEvent.class);

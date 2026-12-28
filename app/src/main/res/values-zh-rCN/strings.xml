@@ -205,7 +205,7 @@
     <string name="download_version_label">游戏版本</string>
     <string name="download_version_16">RimWorld 1.6</string>
     <string name="download_version_17">RimWorld 1.7</string>
-    <string name="download_version_17_note">从 Steam 的主分支下载 RimWorld 1.7 正式版。</string>
+    <string name="download_version_17_note">Ludeon 经常更新 RimWorld 1.7，最新构建可能还不能在 RimDroid 中正常运行。勾选下面的选项会下载与 RimDroid 兼容的最新构建；取消勾选则下载 Steam 上最新的构建。</string>
     <string name="download_17_known_good">与 RimDroid 兼容的最新构建</string>
     <string name="download_unstable">该 Manifest 属于 unstable 分支（测试版）</string>
     <string name="download_user_hint">Steam 用户名</string>
@@ -336,7 +336,7 @@
     <string name="vk_compat_off">关闭</string>
     <string name="vk_compat_hint">如果画面卡在 Logo 或菜单界面，但游戏本身仍在运行，请开启此项。画面效果完全相同，只是 Unity 构建每一帧的方式不同。下次启动时生效。</string>
     <string name="release_notes_title">v%1$s 更新内容</string>
-    <string name="release_notes_body"><b>– RimWorld 1.7.5026 可以运行</b>\n5013 及更新的版本又能启动了。1.7 上更多模组可用，包括 Adaptive Storage。\n\n<b>– 模组更新</b>\n模组界面：圆形箭头检查单个模组，顶部按钮一次检查全部。变绿 = 有更新。\n\n<b>– 1.6 单指建造</b>\n与 1.7 相同，用于原生引擎。\n\n<b>– 在游戏中移动按钮</b>\n按住眼睛按钮（V），拖动，再按住一次结束。新增：触控板和滚动条。\n\n<b>– 安全启动</b>\n实例卡片 → ⋮ → 安全启动：不加载你的模组运行游戏，用来区分启动器问题和模组问题。\n\n<i>更新前请备份存档：底部栏 → 导入 → 存档 → 导出。</i></string>
+    <string name="release_notes_body"><b>– RimDroid 1.0：结束测试版</b>\nRimWorld 1.6 和 1.7 都可以游玩，支持模组。\n\n<b>– RimWorld 1.7.5041</b>\n修复了菜单背景变黑、图片缺失以及地图上的彩色斑点。更新后首次启动 1.7 可能比平时更久。\n\n<b>– 更聪明的模组排序</b>\n模组页面 → 排序：前置库优先，遵守依赖和“在…之后加载”规则。长按排序按钮按字母排序。\n\n<b>– 缩小模组中的大图片</b>\n模组页面上的按钮：模组占用的空间更少，首次启动更快。\n\n<b>– Steam：登录一次，时长照算</b>\n下载游戏或同步云存档时勾选“记住 Steam 登录”。侧边菜单 → Steam 账号 → “在 Steam 上统计游戏时间”：游玩期间计入你的时长。\n\n<b>– 1.7 支持 Combat Extended</b>\n它的所有补丁都能加载。\n\n<i>更新前请备份存档：底部栏 → 导入 → 存档 → 导出。</i></string>
     <string name="nav_mods">模组</string>
     <string name="mods_active">已启用（%1$d）— 按加载顺序排序</string>
     <string name="mods_inactive">未启用（%1$d）</string>
@@ -358,8 +358,8 @@
     <string name="mods_enable_all">启用所有列出的模组</string>
     <string name="mods_disable_all">停用所有列出的模组</string>
     <string name="mods_disable_all_confirm">要停用列出的全部 %1$d 个模组吗？\nCore 和 DLC 保持启用，模组的加载顺序会丢失，之后使用“排序”按钮重新排序。</string>
-    <string name="mods_enabled_n">已启用 %1$d 个模组。</string>
-    <string name="mods_sort_hint">“排序”会按模组作者给出的规则排列已启用的模组。按住 ≡ 拖动模组即可移动；长按可移到最前或最后。</string>
+    <string name="mods_enabled_n">已启用 %1$d 个模组。使用“排序”按钮整理它们的顺序。</string>
+    <string name="mods_sort_hint">“排序”会按模组作者给出的规则排列已启用的模组；长按“排序”，不受规则约束的模组会按字母顺序排列。按住 ≡ 拖动模组即可移动；长按可移到最前或最后。</string>
     <string name="mods_sort_title">加载顺序</string>
     <string name="mods_sort_moved">将移动 %1$d 个模组。</string>
     <string name="mods_sort_nochange">当前顺序已符合模组的规则。</string>
@@ -367,7 +367,7 @@
     <string name="mods_sort_missing">需要以下缺失的模组：</string>
     <string name="mods_sort_inactive">需要以下已停用的模组：</string>
     <string name="mods_sort_incompatible">以下模组互不兼容，且都已启用：</string>
-    <string name="mods_sort_conflicts">以下模组的排序规则相互矛盾；它们会尽量保持原位：</string>
+    <string name="mods_sort_conflicts">以下规则与更强的规则相互矛盾，已被跳过：</string>
     <string name="mods_install_missing">安装缺失项</string>
     <string name="mods_enable_missing">启用缺失项</string>
     <string name="mods_install_missing_manual">需要手动安装下列内容（Steam 匿名下载无法获取）：</string>
@@ -523,4 +523,38 @@
     <string name="mods_update_current_one">此模组已是最新版本</string>
     <string name="mods_update_found">%1$d 个模组有更新</string>
     <string name="mods_update_download">下载</string>
+
+    <!-- Steam account: the remembered sign-in and play time (ported from Zomdroid) -->
+    <string name="steam_account_menu">Steam 账号</string>
+    <string name="steam_session_remember">记住 Steam 登录</string>
+    <string name="steam_session_account_label">已保存的 Steam 账号：</string>
+    <string name="steam_session_account_info">%1$s 的 Steam 登录信息已加密保存在本机，用于下载和游戏时间统计。密码不会被保存。</string>
+    <string name="steam_session_forget">忘记 Steam 登录</string>
+    <string name="steam_session_saved">Steam 登录已保存在本设备。</string>
+    <string name="steam_session_save_failed">已登录，但登录信息未能保存。</string>
+    <string name="steam_session_forget_failed">无法删除已保存的 Steam 登录，请重试。</string>
+    <string name="steam_session_sign_in_again">已保存的 Steam 登录已失效。请重新登录并通过 Steam 令牌确认。</string>
+    <string name="steam_account_sign_in">登录</string>
+    <string name="steam_account_signed_in_label">已登录：</string>
+    <string name="steam_account_signed_out">未登录</string>
+    <string name="steam_account_forget_confirm">从本机删除已保存的 Steam 登录？</string>
+    <string name="steam_playtime_label">在 Steam 上统计游戏时间</string>
+    <string name="steam_playtime_signin_title">Steam 登录</string>
+    <string name="steam_playtime_play_without">不使用 Steam 游玩</string>
+    <string name="steam_playtime_step_connect">正在连接 Steam…</string>
+    <string name="steam_playtime_step_approve">请在 Steam 手机应用中确认登录…</string>
+    <string name="steam_playtime_failed">Steam 登录失败：%1$s</string>
+    <string name="steam_playtime_keepalive">正在登录 Steam</string>
+    <string name="steam_required">必填</string>
+    <string name="steam_account_remember_hint">要记住 Steam 登录，请在下载游戏、同步云存档或启动游戏时勾选“记住 Steam 登录”。之后 RimDroid 会在本机保存加密的登录令牌；密码本身不会被保存。</string>
+    <string name="steam_playtime_hint">启动游戏时，RimDroid 会先登录 Steam：使用已记住的登录，或提示输入账号。游戏运行期间，Steam 会统计 RimWorld 的游戏时长。登录窗口中始终可以选择不使用 Steam 游玩。请勿同时用同一账号在电脑上玩 RimWorld：Steam 只会保留其中一个会话。</string>
+    <string name="mods_needed_by">需要它的模组：%1$s</string>
+    <string name="mods_needed_by_more">%1$s 等另外 %2$d 个</string>
+    <!-- Mods screen: halve the oversized pictures of the installed mods -->
+    <string name="mods_shrink">缩小模组中的大图片</string>
+    <string name="mods_shrink_looking">正在查找大图片…</string>
+    <string name="mods_shrink_none">此实例的模组中没有大图片</string>
+    <string name="mods_shrink_confirm">找到 %1$d 张不小于 %2$d 像素的图片，共 %3$s。它们的宽和高至少会缩小一半：占用空间更少，首次启动更快，但近看会不够清晰。此操作会修改模组文件，只有重新下载模组才能恢复原图</string>
+    <string name="mods_shrink_go">缩小</string>
+    <string name="mods_shrink_done">已缩小图片：%1$d / %2$d，释放空间：%3$s</string>
 </resources>

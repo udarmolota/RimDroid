@@ -30,6 +30,7 @@
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:id="@+id/til_cloud_user"
             android:layout_marginTop="12dp"
             android:hint="@string/cloud_saves_user">
 
@@ -44,6 +45,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
+            android:id="@+id/til_cloud_pass"
             app:passwordToggleEnabled="true"
             android:hint="@string/cloud_saves_pass">
 
@@ -53,6 +55,38 @@
                 android:layout_height="wrap_content"
                 android:inputType="textPassword" />
         </com.google.android.material.textfield.TextInputLayout>
+
+        <CheckBox
+            android:id="@+id/cb_cloud_remember"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/steam_session_remember" />
+
+        <!-- A remembered sign-in replaces the fields above; the account name opens what is kept and
+             Forget (Steam Account in the menu shows the same). -->
+        <LinearLayout
+            android:id="@+id/row_cloud_saved"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/steam_session_account_label" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_cloud_saved_account"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:textAllCaps="false"
+                android:maxLines="1"
+                android:ellipsize="end" />
+        </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"

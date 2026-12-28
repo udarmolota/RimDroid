@@ -91,10 +91,17 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
     // (a fresh Ludeon build may not run in the port yet; Steam's newest stays the default). Read from
     // KNOWN_GOOD_URL (one line to change on GitHub when a newer build is verified, no app release);
     // these constants are the fallback when that file cannot be fetched.
-    private static final long RIMWORLD_1_7_KNOWN_GOOD_MANIFEST = 5956968933390295464L;   // 1.7.5026 rev1164
-    private static final long RIMWORLD_1_7_KNOWN_GOOD_BUILD = 27067620L;
+    private static final long RIMWORLD_1_7_KNOWN_GOOD_MANIFEST = 3005872544225198251L;   // 1.7.5041 rev1065
+    private static final long RIMWORLD_1_7_KNOWN_GOOD_BUILD = 27448281L;
+    // The branch that build was published on: Steam serves a manifest only for the branch it is on.
+    // The list's optional "branch" names it for later builds; without it this one is used.
+    private static final String RIMWORLD_1_7_KNOWN_GOOD_BRANCH = RIMWORLD_1_7_BRANCH;
     private static final String KNOWN_GOOD_URL =
             "https://raw.githubusercontent.com/udarmolota/RimDroid/master/downloads/known_good.json";
+    // The entry this RimDroid reads. "rimworld17" is for versions before 1.0.0: it stays at 1.7.5026,
+    // because 1.7.5041 needs the texture fixes of 1.0.0. Use a new entry again whenever a game build
+    // needs a newer RimDroid.
+    private static final String KNOWN_GOOD_ENTRY = "rimworld17_from_1_0_0";
 
     /**
      * 1.6 DLC pinned like the game, keyed by the DLC's Linux DEPOT id under the base app 294100
@@ -146,10 +153,11 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
     private static final int DL_MAX_DOWNLOADS  = 4;   // concurrent chunk downloads
     private static final int DL_MAX_DECOMPRESS = 2;   // concurrent chunk decompressions
 
-    private final String username, password;
+    private final com.rimdroid.steam.SteamLogin login;   // remembered, or login + password (+ "Remember")
     private final long manifestId;        // 0 = the version's default build; >0 = pin this build
     private final Version version;        // which RimWorld version to fetch (base game + DLC pinning)
     private final String branch;          // Steam branch the game or DLC builds are requested from
+    private String gameBranch;            // the branch of the game build being downloaded (runDownload)
     private boolean knownGood17;          // 1.7 game: the build known to work in RimDroid, not the newest
     private final List<Dlc> dlcs;         // DLC mode (non-null) → download these into /Download/RimDroid as zips
     private final List<Long> workshopIds; // MODS mode (non-null) → download these Workshop items (logged-in)
@@ -160,9 +168,6 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
     private SteamUser steamUser;
     private List<License> licenseList;
 
-    // In-memory session (never persisted) — reused to re-logon after a reconnect without re-approval.
-    private volatile String accountName;
-    private volatile String refreshToken;
 
     private volatile boolean running;
     private volatile Thread workerThread;          // the depot-download thread (interrupted on cancel)
@@ -179,10 +184,9 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
      *  the archive an instance is then created from (no instance is created here). {@code beta}
      *  requests a manifest id from the beta branch (Steam serves a manifest only for the branch it
      *  is on); without a manifest id the branch follows the version. */
-    public SteamDownloadSpike(String username, String password, long manifestId, boolean beta,
+    public SteamDownloadSpike(com.rimdroid.steam.SteamLogin login, long manifestId, boolean beta,
                               Version version, Listener listener) {
-        this.username = username;
-        this.password = password;
+        this.login = login;
         this.manifestId = manifestId;
         this.version = version != null ? version : Version.V1_6;
         this.branch = manifestId > 0 ? (beta ? BETA_BRANCH : "public")
@@ -194,10 +198,9 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
 
     // DLC + MODS share one private ctor (separate public 4-arg ctors would clash on erasure:
     // both List<Dlc> and List<Long> erase to List). Use the factories below.
-    private SteamDownloadSpike(String username, String password,
+    private SteamDownloadSpike(com.rimdroid.steam.SteamLogin login,
                                List<Dlc> dlcs, List<Long> workshopIds, Version version, Listener listener) {
-        this.username = username;
-        this.password = password;
+        this.login = login;
         this.dlcs = dlcs;
         this.workshopIds = workshopIds;
         this.listener = listener;
@@ -212,6 +215,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
 
     /** {manifest, build id} of the 1.7 build known to work in RimDroid: from GitHub, else built in. */
     private long[] knownGood17() {
+        gameBranch = RIMWORLD_1_7_KNOWN_GOOD_BRANCH;
         java.net.HttpURLConnection conn = null;
         try {
             conn = (java.net.HttpURLConnection) new java.net.URL(KNOWN_GOOD_URL).openConnection();
@@ -224,10 +228,11 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
                         conn.getInputStream(), java.nio.charset.StandardCharsets.UTF_8))) {
                     for (String line; (line = r.readLine()) != null; ) sb.append(line).append('\n');
                 }
-                org.json.JSONObject o = new org.json.JSONObject(sb.toString()).getJSONObject("rimworld17");
+                org.json.JSONObject o = new org.json.JSONObject(sb.toString()).getJSONObject(KNOWN_GOOD_ENTRY);
                 long gid = Long.parseUnsignedLong(o.getString("manifest"));
                 long build = o.optLong("build", 0L);
                 if (gid != 0L) {
+                    gameBranch = o.optString("branch", RIMWORLD_1_7_KNOWN_GOOD_BRANCH);
                     progress("Latest RimWorld 1.7 known to work in RimDroid: " + o.optString("version", "?")
                             + " (build " + build + ")");
                     return new long[] { gid, build };
@@ -238,14 +243,14 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         } finally {
             if (conn != null) conn.disconnect();
         }
-        progress("Latest RimWorld 1.7 known to work in RimDroid: 1.7.5026 (build "
+        progress("Latest RimWorld 1.7 known to work in RimDroid: 1.7.5041 (build "
                 + RIMWORLD_1_7_KNOWN_GOOD_BUILD + ", built in)");
         return new long[] { RIMWORLD_1_7_KNOWN_GOOD_MANIFEST, RIMWORLD_1_7_KNOWN_GOOD_BUILD };
     }
 
-    public static SteamDownloadSpike forDlc(String username, String password, List<Dlc> dlcs,
+    public static SteamDownloadSpike forDlc(com.rimdroid.steam.SteamLogin login, List<Dlc> dlcs,
                                             Version version, Listener listener) {
-        return new SteamDownloadSpike(username, password, dlcs, null, version, listener);
+        return new SteamDownloadSpike(login, dlcs, null, version, listener);
     }
 
     /**
@@ -253,9 +258,9 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
      * content download is not available anonymously in JavaSteam's DepotDownloader — it hangs resolving
      * the UGC; same as `depotdownloader -app 294100 -pubfile <id>`, which runs under your account).
      */
-    public static SteamDownloadSpike forMods(String username, String password, List<Long> workshopIds, Listener listener) {
+    public static SteamDownloadSpike forMods(com.rimdroid.steam.SteamLogin login, List<Long> workshopIds, Listener listener) {
         // Workshop items resolve their own content version — no base-game manifest pin needed.
-        return new SteamDownloadSpike(username, password, null, workshopIds, Version.V1_6, listener);
+        return new SteamDownloadSpike(login, null, workshopIds, Version.V1_6, listener);
     }
 
     private void progress(String m) {
@@ -331,30 +336,17 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
     private void onConnected(ConnectedCallback cb) {
         try {
             // Reconnect path: reuse the in-memory token, no second Steam Mobile approval.
-            if (refreshToken != null) {
-                progress("Reconnected. Logging on with cached session...");
+            if (login.hasToken()) {
+                progress("Logging on as '" + login.accountName() + "'...");
                 logOnWithToken();
                 return;
             }
 
-            progress("Connected. Authenticating '" + username + "'...");
+            progress("Connected. Authenticating '" + login.accountName() + "'...");
             authAttempts++;
-            AuthSessionDetails details = new AuthSessionDetails();
-            details.username = username;
-            details.password = password;
-            details.persistentSession = false;          // do NOT persist — ephemeral token, no storage
-            details.deviceFriendlyName = "RimDroid";
-            details.authenticator = new PushAuthenticator();
-
-            CredentialsAuthSession session =
-                    new SteamAuthentication(steamClient).beginAuthSessionViaCredentials(details).get();
-            progress("Approve the sign-in in your Steam Mobile app...");
-
-            AuthPollResult poll = session.pollingWaitForResult().get();
-            accountName = poll.getAccountName();
-            refreshToken = poll.getRefreshToken();       // kept in memory only
-            Log.i(TAG, "AUTH OK: account=" + accountName
-                    + " tokenLen=" + (refreshToken == null ? 0 : refreshToken.length()));
+            login.authenticate(steamClient, guardOf(listener),
+                    () -> progress("Approve the sign-in in your Steam Mobile app..."));
+            Log.i(TAG, "AUTH OK: account=" + login.accountName());
             logOnWithToken();
         } catch (Throwable t) {
             Log.e(TAG, "Auth failed", t);
@@ -378,10 +370,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
     }
 
     private void logOnWithToken() {
-        LogOnDetails lod = new LogOnDetails();
-        lod.setUsername(accountName);
-        lod.setAccessToken(refreshToken);
-        lod.setLoginID(149);
+        LogOnDetails lod = login.logOnDetails(149);   // the downloader 149, the Cloud 151, play time 153/155
         progress("Logging in...");
         steamUser.logOn(lod);
     }
@@ -390,7 +379,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         Log.i(TAG, "Disconnected (userInitiated=" + cb.isUserInitiated() + ")");
         // Stop for good on a user-initiated disconnect, on success, or once retries are exhausted.
         if (cb.isUserInitiated() || downloadCompleted || downloadAttempts >= MAX_DOWNLOAD_ATTEMPTS
-                || (refreshToken == null && authAttempts >= MAX_AUTH_ATTEMPTS)) {
+                || (!login.hasToken() && authAttempts >= MAX_AUTH_ATTEMPTS)) {
             running = false;
             if (!downloadCompleted && !cb.isUserInitiated()) {
                 done("connection lost; gave up after " + downloadAttempts + " attempt(s). "
@@ -408,10 +397,12 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
 
     private void onLoggedOn(LoggedOnCallback cb) {
         if (cb.getResult() != EResult.OK) {
-            done("logOn failed: " + cb.getResult());
+            done(login.logonRejected(cb.getResult()));   // a remembered sign-in Steam refuses is forgotten
             running = false;
             return;
         }
+        String remembered = login.logonSucceeded();   // "Remember": saved, or why not
+        if (remembered != null) progress(remembered);
         progress("Logged on. Waiting for license list...");
         // The download starts in onLicenseList (DepotDownloader needs the account's licenses).
     }
@@ -785,6 +776,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         //    Linux build DepotDownloader would silently take the main branch (1.6) instead.
         long gid;
         String label;
+        gameBranch = branch;   // knownGood17() may name another one
         if (manifestId > 0) {
             gid = manifestId;
             label = Long.toUnsignedString(manifestId);
@@ -816,7 +808,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         if (downloadAttempts == 1 && new File(work, ".DepotDownloader").exists())
             progress("Found partial download — resuming where it stopped…");
         progress("[attempt " + downloadAttempts + "] manifest " + Long.toUnsignedString(gid)
-                + ", branch " + branch + " → " + zip.getName());
+                + ", branch " + gameBranch + " → " + zip.getName());
         try (DepotDownloader dd = new DepotDownloader(steamClient, licenseList, /* debug */ true,
                         /* useLanCache */ false, DL_MAX_DOWNLOADS, DL_MAX_DECOMPRESS)) {
             dd.addListener(this);
@@ -825,7 +817,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
                     /* appId */ RIMWORLD_APP_ID,
                     /* installToGameNameDirectory */ false,    // land directly in the work dir
                     /* installDirectory */ work.getAbsolutePath(),   // ABSOLUTE — required on Android
-                    /* branch */ branch,
+                    /* branch */ gameBranch,
                     /* branchPassword */ "",
                     /* downloadAllPlatforms */ false,
                     /* os */ "linux",
@@ -963,23 +955,9 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
     }
 
     /** Approves via Steam Mobile push when possible; otherwise asks the UI for a Steam Guard code. */
-    private class PushAuthenticator implements IAuthenticator {
-        @Override
-        public CompletableFuture<Boolean> acceptDeviceConfirmation() {
-            Log.i(TAG, "acceptDeviceConfirmation -> true (Steam Mobile approval push)");
-            return CompletableFuture.completedFuture(Boolean.TRUE);
-        }
-        @Override
-        public CompletableFuture<String> getDeviceCode(boolean previousCodeWasIncorrect) {
-            return listener != null
-                    ? listener.requestSteamGuardCode(previousCodeWasIncorrect, null)
-                    : CompletableFuture.completedFuture("");
-        }
-        @Override
-        public CompletableFuture<String> getEmailCode(String email, boolean previousCodeWasIncorrect) {
-            return listener != null
-                    ? listener.requestSteamGuardCode(previousCodeWasIncorrect, email)
-                    : CompletableFuture.completedFuture("");
-        }
+    /** Steam Guard codes go to the screen's listener. */
+    private static com.rimdroid.steam.SteamLogin.Guard guardOf(Listener listener) {
+        return (wrong, email) -> listener != null ? listener.requestSteamGuardCode(wrong, email)
+                : CompletableFuture.completedFuture("");
     }
 }

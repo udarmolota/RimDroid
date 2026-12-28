@@ -3,5 +3,11 @@
     "version": "1.7.5026",
     "build": 27067620,
     "manifest": "5956968933390295464"
+  },
+  "rimworld17_from_1_0_0": {
+    "version": "1.7.5041",
+    "build": 27448281,
+    "manifest": "3005872544225198251",
+    "branch": "public"
   }
 }

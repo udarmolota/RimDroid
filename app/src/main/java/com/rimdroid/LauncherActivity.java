@@ -146,6 +146,9 @@ public class LauncherActivity extends AppCompatActivity {
             } else if (id == R.id.action_cloud_saves) {
                 navController.navigate(R.id.action_cloud_saves);   // pull PC saves from Steam Cloud
                 return true;
+            } else if (id == R.id.action_steam_account) {
+                navController.navigate(R.id.action_steam_account);   // remembered sign-in, play time
+                return true;
             } else if (id == R.id.action_gog_login) {
                 navController.navigate(R.id.action_gog_login);   // GOG sign-in (WebView) — see GogAuth
                 return true;
@@ -280,6 +283,7 @@ public class LauncherActivity extends AppCompatActivity {
         if (destinationId == R.id.download_fragment
                 || destinationId == R.id.update_instance_fragment) return "steam-in-app";
         if (destinationId == R.id.gog_login_fragment)       return "gog";
+        if (destinationId == R.id.steam_account_fragment)   return "steam-account";
         if (destinationId == R.id.install_content_fragment
                 || destinationId == R.id.mods_fragment
                 || destinationId == R.id.workshop_fragment) return "mods";

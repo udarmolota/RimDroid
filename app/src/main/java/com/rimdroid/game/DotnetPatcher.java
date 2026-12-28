@@ -174,9 +174,15 @@ final class DotnetPatcher {
      * EncodeLocked, the GPU encode behind Texture2D.CompressInPlace and the fast BC7 path, does not ask
      * those (13 textures still came from the GPU on a test, 2026-10-15): it answers null
      * ({@code ldnull; ret}), which its callers take as "not encoded" (the fast BC7 path then encodes on
-     * the CPU, an in-place compression leaves the texture uncompressed). On again, the first bytes come
-     * back from Waylith.dll.rdorig (the platform patches leave these methods alone, so the bytes there
-     * are the originals).
+     * the CPU, an in-place compression leaves the texture uncompressed).
+     *
+     * The method header is shortened to those two bytes too (and a fat header loses its exception
+     * clauses): .NET checks a method's whole IL before running it, also what follows the {@code ret},
+     * and the old code cut after two bytes is not always valid IL. On 1.7.5000 and 5005 it was not:
+     * get_CanEncodeBc7Fast threw InvalidProgramException and the static atlases were never baked
+     * (reports 2026-11/12, TECNO LJ7 and LJ9, realme RMX5080); later builds passed by luck.
+     * On again, header and code come back from Waylith.dll.rdorig (the platform patches leave these
+     * methods alone, so the bytes there are the originals).
      */
     static void gpuTextureEncoder(File gameDir, boolean on) {
         File f = new File(gameDir, "Waylith.dll"), orig = new File(gameDir, "Waylith.dll.rdorig");
@@ -184,17 +190,22 @@ final class DotnetPatcher {
         try {
             byte[] b = Files.readAllBytes(f.toPath());
             byte[] o = orig.isFile() ? Files.readAllBytes(orig.toPath()) : null;
+            if (o != null && o.length != b.length) o = null;
             Meta m = new Meta(b);
             int changed = 0;
             String[] methods = { "get_IsConfigured", "get_CanEncodeBc7Fast", "EncodeLocked" };
             byte[][] off = { { 0x16, 0x2a }, { 0x16, 0x2a }, { 0x14, 0x2a } };   // ldc.i4.0 / ldnull; ret
             for (int i = 0; i < methods.length; i++) {
-                int code = m.methodCode("Waylith.Rendering", "TextureBlockEncoder", methods[i]);
-                if (code < 0) { Log.w(TAG, "Waylith.dll: TextureBlockEncoder." + methods[i] + " not found"); continue; }
-                byte[] want = on ? (o != null && o.length == b.length ? new byte[] { o[code], o[code + 1] } : null) : off[i];
-                if (want == null || (b[code] == want[0] && b[code + 1] == want[1])) continue;
-                b[code] = want[0];
-                b[code + 1] = want[1];
+                int body = m.methodBody("Waylith.Rendering", "TextureBlockEncoder", methods[i]);
+                if (body < 0) { Log.w(TAG, "Waylith.dll: TextureBlockEncoder." + methods[i] + " not found"); continue; }
+                if (on) {
+                    if (o == null) continue;
+                    int end = methodEnd(o, body);   // header + code, as the original has them
+                    boolean same = true;
+                    for (int k = body; k < end && same; k++) same = b[k] == o[k];
+                    if (same) continue;
+                    System.arraycopy(o, body, b, body, end - body);
+                } else if (!shortenTo(b, body, off[i])) continue;
                 changed++;
             }
             if (changed == 0) return;
@@ -204,6 +215,43 @@ final class DotnetPatcher {
         } catch (Exception e) {
             Log.w(TAG, "cannot switch the GPU texture encoder in Waylith.dll: " + e);
         }
+    }
+
+    /** End (exclusive) of the header and IL code of the method whose header is at {@code body}. */
+    private static int methodEnd(byte[] b, int body) {
+        int h = b[body] & 0xff;
+        if ((h & 3) == 2) return body + 1 + (h >> 2);   // tiny: size in the upper 6 bits
+        int headerSize = ((b[body + 1] & 0xff) >> 4) * 4;
+        int codeSize = (b[body + 4] & 0xff) | (b[body + 5] & 0xff) << 8 | (b[body + 6] & 0xff) << 16 | (b[body + 7] & 0xff) << 24;
+        return body + headerSize + codeSize;
+    }
+
+    /**
+     * Makes the method at {@code body} exactly {@code code}: written over the start of the old code,
+     * and the header says the method is that long (a fat header also drops its exception clauses,
+     * which would point past the new end). False if it already was.
+     */
+    private static boolean shortenTo(byte[] b, int body, byte[] code) {
+        int h = b[body] & 0xff, start;
+        boolean done;
+        if ((h & 3) == 2) {   // tiny header
+            start = body + 1;
+            int want = code.length << 2 | 2;
+            done = h == want;
+            b[body] = (byte) want;
+        } else {              // fat header: flags (MoreSects = 0x8) and size, max stack, code size
+            start = body + ((b[body + 1] & 0xff) >> 4) * 4;
+            done = (h & 0x08) == 0 && (b[body + 4] & 0xff) == code.length
+                    && b[body + 5] == 0 && b[body + 6] == 0 && b[body + 7] == 0;
+            b[body] = (byte) (h & ~0x08);
+            b[body + 4] = (byte) code.length;
+            b[body + 5] = b[body + 6] = b[body + 7] = 0;
+        }
+        for (int k = 0; k < code.length; k++) {
+            done &= b[start + k] == code[k];
+            b[start + k] = code[k];
+        }
+        return !done;
     }
 
     /**
@@ -509,6 +557,14 @@ final class DotnetPatcher {
 
         /** File offset of the IL code of {@code ns.type::name} (the first such method), or -1. */
         int methodCode(String ns, String type, String name) {
+            int body = methodBody(ns, type, name);
+            if (body < 0) return -1;
+            int h = b[body] & 0xff;
+            return (h & 3) == 2 ? body + 1 : body + ((b[body + 1] & 0xff) >> 4) * 4;   // tiny or fat header
+        }
+
+        /** File offset of the method header (tiny or fat) of {@code ns.type::name}, or -1. */
+        int methodBody(String ns, String type, String name) {
             int typeDefs = rows[0x02], methods = rows[0x06];
             for (int t = 1; t <= typeDefs; t++) {
                 int o = typeDefStart + (t - 1) * typeDefSize;
@@ -519,9 +575,7 @@ final class DotnetPatcher {
                 for (int mr = first; mr < last && mr <= methods; mr++) {
                     int mo = methodStart + (mr - 1) * methodSize;
                     if (!string(idx(mo + 8, si)).equals(name)) continue;
-                    int body = rva(u32(mo), pe, sections, optSize);
-                    int h = b[body] & 0xff;
-                    return (h & 3) == 2 ? body + 1 : body + ((b[body + 1] & 0xff) >> 4) * 4;   // tiny or fat header
+                    return rva(u32(mo), pe, sections, optSize);
                 }
             }
             return -1;

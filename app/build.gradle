@@ -9,6 +9,25 @@ def dotnetEngineEnabled = (project.findProperty("dotnetEngine") ?: {
     def p = new Properties(); f.withInputStream { p.load(it) }; return p.getProperty("dotnetEngine")
 }()) == "true"
 
+// Which build this is, for bug reports: re-uploads of one version share versionName/versionCode.
+// Short commit, "-dirty" when app/ or tools/ have uncommitted changes, and the build day.
+def gitBuildId = {
+    def run = { List<String> cmd ->
+        def p = new ProcessBuilder(cmd).directory(rootProject.projectDir).redirectErrorStream(true).start()
+        def out = p.inputStream.text.trim()
+        return p.waitFor() == 0 ? out : null
+    }
+    try {
+        def commit = run(["git", "rev-parse", "--short=8", "HEAD"])
+        if (!commit) return "unknown"
+        def dirty = run(["git", "status", "--porcelain", "--untracked-files=normal", "--", "app", "tools"])
+        return commit + (dirty ? "-dirty" : "")
+    } catch (Exception ignored) {
+        return "unknown"
+    }
+}()
+def buildDay = new Date().format("yyyy-MM-dd")
+
 android {
     namespace 'com.rimdroid'
     compileSdk 36
@@ -20,11 +39,13 @@ android {
         applicationId "com.rimdroid"
         minSdk = 30
         targetSdk = 35
-        versionCode 52
-        versionName "0.3.5"
+        versionCode 53
+        versionName "1.0.0"
         // JavaSteam + protobuf + kotlin push us past the 64K method limit. minSdk 30 has
         // native multidex, but the build still needs this flag to split the dex.
         multiDexEnabled true
+        buildConfigField "String", "GIT_COMMIT", "\"${gitBuildId}\""
+        buildConfigField "String", "BUILD_DAY", "\"${buildDay}\""
 
         externalNativeBuild {
             cmake {

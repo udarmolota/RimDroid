@@ -76,7 +76,9 @@ public final class ReportSummary {
         sb.append("Device   : ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append('\n');
         sb.append("Android  : ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\n");
         sb.append("RimDroid : ").append(BuildConfig.VERSION_NAME).append(" (").append(BuildConfig.VERSION_CODE)
-                .append(BuildConfig.DEBUG ? ", debug build" : "").append(")\n");
+                .append(BuildConfig.DEBUG ? ", debug build" : "").append("), build ")
+                .append(BuildConfig.GIT_COMMIT).append(' ').append(BuildConfig.BUILD_DAY).append('\n');
+        sb.append("Installed: ").append(installedDay(ctx)).append('\n');
         sb.append("Signed   : ").append(signature(ctx)).append('\n');
         if (gi != null) {
             try { sb.append(instanceLines(gi, gamePath)); }
@@ -290,6 +292,16 @@ public final class ReportSummary {
             am.getMemoryInfo(mi);
             return String.format(Locale.US, "%.1f GB total, %.1f GB available%s",
                     mi.totalMem / 1073741824.0, mi.availMem / 1073741824.0, mi.lowMemory ? " (LOW now)" : "");
+        } catch (Throwable t) {
+            return "unknown";
+        }
+    }
+
+    /** Day this APK was installed or last updated on the phone (Android keeps it per package). */
+    private static String installedDay(Context ctx) {
+        try {
+            long t = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).lastUpdateTime;
+            return new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date(t));
         } catch (Throwable t) {
             return "unknown";
         }

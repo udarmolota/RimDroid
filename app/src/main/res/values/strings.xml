@@ -574,4 +574,6 @@
     <string name="mods_shrink_confirm">Found %1$d pictures of %2$d pixels or more, %3$s in total. They will be made at least half as wide and high: less storage and a faster first start, but they look softer up close. The mods\' own files change, and only downloading a mod again brings the originals back.</string>
     <string name="mods_shrink_go">Shrink</string>
     <string name="mods_shrink_done">Pictures shrunk: %1$d of %2$d. Freed: %3$s</string>
+    <string name="auto_keyboard_label">Auto-show keyboard</string>
+    <string name="auto_keyboard_hint">Automatically opens the keyboard when a text field is focused in RimWorld 1.7.</string>
 </resources>

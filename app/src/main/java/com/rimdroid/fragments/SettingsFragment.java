@@ -63,6 +63,8 @@ public class SettingsFragment extends Fragment {
 
         Switch swDebug        = view.findViewById(R.id.sw_debug);
         Switch swDragPan      = view.findViewById(R.id.sw_drag_pan);
+        Switch swAutoKeyboard = view.findViewById(R.id.sw_auto_keyboard);
+        View tvAutoKeyboardHint = view.findViewById(R.id.tv_auto_keyboard_hint);
         Switch swReverse      = view.findViewById(R.id.sw_reverse_landscape);
         Switch swCompat       = view.findViewById(R.id.sw_compat_mode);
         Switch swHaptic       = view.findViewById(R.id.sw_haptic);
@@ -120,6 +122,10 @@ public class SettingsFragment extends Fragment {
         boolean nativeMonoOffered = com.rimdroid.game.NativeMono.isSupported(engineInstance);
         boolean nativeEngineOffered = com.rimdroid.game.NativeEngine.isSupported(engineInstance);
         waylithInstance = engineInstance != null && com.rimdroid.game.DotnetEngine.isWaylith(engineInstance);
+        swAutoKeyboard.setVisibility(waylithInstance ? View.VISIBLE : View.GONE);
+        tvAutoKeyboardHint.setVisibility(waylithInstance ? View.VISIBLE : View.GONE);
+        swAutoKeyboard.setChecked(inst.isAutoKeyboard());
+        swAutoKeyboard.setOnCheckedChangeListener((btn, checked) -> inst.setAutoKeyboard(checked));
         RadioGroup rgEngine = view.findViewById(R.id.rg_engine);
         view.findViewById(R.id.rb_engine_box64_mono).setVisibility(nativeMonoOffered ? View.VISIBLE : View.GONE);
         view.findViewById(R.id.tv_engine_box64_mono_hint).setVisibility(nativeMonoOffered ? View.VISIBLE : View.GONE);

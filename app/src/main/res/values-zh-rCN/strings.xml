@@ -557,4 +557,6 @@
     <string name="mods_shrink_confirm">找到 %1$d 张不小于 %2$d 像素的图片，共 %3$s。它们的宽和高至少会缩小一半：占用空间更少，首次启动更快，但近看会不够清晰。此操作会修改模组文件，只有重新下载模组才能恢复原图</string>
     <string name="mods_shrink_go">缩小</string>
     <string name="mods_shrink_done">已缩小图片：%1$d / %2$d，释放空间：%3$s</string>
+    <string name="auto_keyboard_label">自动弹出键盘</string>
+    <string name="auto_keyboard_hint">在 RimWorld 1.7 中聚焦文本框时自动拉起输入法键盘。</string>
 </resources>

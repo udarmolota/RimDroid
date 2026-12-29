@@ -110,6 +110,15 @@ public class InstanceSettings {
         real.edit().putBoolean(pfx + "drag_pan", v).apply();
     }
 
+    // --- Auto-show soft keyboard when a RimWorld 1.7 text field is clicked. Default ON. ---
+    public boolean isAutoKeyboard() {
+        return real.getBoolean(pfx + "auto_keyboard", true);
+    }
+
+    public void setAutoKeyboard(boolean v) {
+        real.edit().putBoolean(pfx + "auto_keyboard", v).apply();
+    }
+
     // --- Mirrored (180°-rotated) landscape. Still a FIXED orientation, just the opposite one:
     // a USB-C gamepad cradle holds the phone in one physical pose, which may be the reverse of ours,
     // making the game unplayable for those users. Deliberately NOT sensor-based — free rotation

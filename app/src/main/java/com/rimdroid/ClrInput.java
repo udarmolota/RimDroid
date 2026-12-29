@@ -24,6 +24,8 @@ import com.rimdroid.input.InputSink;
 final class ClrInput implements InputSink.Backend {
     final InputControlsView controls;
     private final KeyboardCatcher keyboard;
+    private Runnable onUserDismissed;
+    private Runnable onHiddenRestoreFocus;
 
     ClrInput(Context context, FrameLayout root, String instanceName) {
         InputSink.setBackend(this);
@@ -59,6 +61,21 @@ final class ClrInput implements InputSink.Backend {
     @Override public void text(String text) { typeText(text); }
 
     @Override public void toggleKeyboard() { keyboard.toggle(); }
+
+    void setKeyboardCallbacks(Runnable onUserDismissed, Runnable onHiddenRestoreFocus) {
+        this.onUserDismissed = onUserDismissed;
+        this.onHiddenRestoreFocus = onHiddenRestoreFocus;
+    }
+
+    void showKeyboard(boolean multiline) { keyboard.show(multiline); }
+
+    void restartKeyboard(boolean multiline) { keyboard.restart(multiline); }
+
+    void hideKeyboard() { keyboard.hide(false); }
+
+    boolean isKeyboardAccepting() { return keyboard.accepting; }
+
+    void onImeVisibilityChanged(boolean visible) { keyboard.onImeVisibilityChanged(visible); }
 
     static void typeText(String text) {
         if (text == null) return;
@@ -271,8 +288,11 @@ final class ClrInput implements InputSink.Backend {
      * (Gboard and most others) are followed as they change: added characters are typed, removed ones
      * are Backspaces, so the game's text field always matches what the keyboard shows.
      */
-    private static final class KeyboardCatcher extends View {
-        private boolean accepting;
+    private final class KeyboardCatcher extends View {
+        boolean accepting;
+        private boolean multiline;
+        private boolean imeVisible;
+        private boolean programmaticHide;
 
         KeyboardCatcher(Context c) {
             super(c);
@@ -280,14 +300,65 @@ final class ClrInput implements InputSink.Backend {
             setFocusableInTouchMode(true);
         }
 
-        void toggle() {
+        void show(boolean multi) {
             InputMethodManager imm = (InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
             if (imm == null) return;
-            accepting = !accepting;
+            programmaticHide = false;
+            boolean multiChanged = multiline != multi;
+            multiline = multi;
+            if (!accepting || multiChanged) {
+                accepting = true;
+                requestFocus();
+                imm.restartInput(this);
+            } else {
+                requestFocus();
+            }
+            imm.showSoftInput(this, InputMethodManager.SHOW_FORCED);
+        }
+
+        void restart(boolean multi) {
+            if (!accepting) {
+                show(multi);
+                return;
+            }
+            InputMethodManager imm = (InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm == null) return;
+            programmaticHide = false;
+            multiline = multi;
             requestFocus();
             imm.restartInput(this);
-            if (accepting) imm.showSoftInput(this, InputMethodManager.SHOW_FORCED);
-            else imm.hideSoftInputFromWindow(getWindowToken(), 0);
+            if (!imeVisible) imm.showSoftInput(this, InputMethodManager.SHOW_FORCED);
+        }
+
+        void hide(boolean byUser) {
+            InputMethodManager imm = (InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+            boolean wasAccepting = accepting;
+            programmaticHide = !byUser;
+            accepting = false;
+            if (imm != null) imm.hideSoftInputFromWindow(getWindowToken(), 0);
+            clearFocus();
+            if (onHiddenRestoreFocus != null) onHiddenRestoreFocus.run();
+            if (byUser && (wasAccepting || imeVisible) && onUserDismissed != null) onUserDismissed.run();
+        }
+
+        void toggle() {
+            if (imeVisible || accepting) hide(true);
+            else show(false);
+        }
+
+        void onImeVisibilityChanged(boolean visible) {
+            boolean was = imeVisible;
+            imeVisible = visible;
+            if (was && !visible) {
+                boolean userClosed = !programmaticHide && accepting;
+                programmaticHide = false;
+                accepting = false;
+                clearFocus();
+                if (onHiddenRestoreFocus != null) onHiddenRestoreFocus.run();
+                if (userClosed && onUserDismissed != null) onUserDismissed.run();
+            } else if (visible) {
+                programmaticHide = false;
+            }
         }
 
         @Override public boolean onCheckIsTextEditor() { return accepting; }
@@ -297,9 +368,9 @@ final class ClrInput implements InputSink.Backend {
 
         @Override public InputConnection onCreateInputConnection(EditorInfo outAttrs) {
             if (!accepting) return null;
-            outAttrs.inputType = InputType.TYPE_CLASS_TEXT;
+            outAttrs.inputType = InputType.TYPE_CLASS_TEXT | (multiline ? InputType.TYPE_TEXT_FLAG_MULTI_LINE : 0);
             outAttrs.imeOptions = EditorInfo.IME_FLAG_NO_FULLSCREEN | EditorInfo.IME_FLAG_NO_EXTRACT_UI
-                    | EditorInfo.IME_ACTION_DONE;
+                    | (multiline ? EditorInfo.IME_ACTION_NONE : EditorInfo.IME_ACTION_DONE);
             return new BaseInputConnection(this, false) {
                 private String composing = "";
 

@@ -309,6 +309,12 @@ public class LauncherPreferences {
         prefs.edit().putString("update_latest_tag", tag == null ? "" : tag).apply();
     }
 
+    /** The release the "new version" window was last shown for (LauncherActivity.maybeShowUpdateDialog). */
+    public String getUpdateDialogTag() { return prefs.getString("update_dialog_tag", ""); }
+    public void setUpdateDialogTag(String tag) {
+        prefs.edit().putString("update_dialog_tag", tag == null ? "" : tag).apply();
+    }
+
     // --- "What's new" dialog ---
     // The version it was last shown for, so it comes up once per version (LauncherFragment).
 

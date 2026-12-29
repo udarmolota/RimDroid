@@ -26,6 +26,10 @@ public final class ModImporter {
     public static final class Result {
         public final List<String> imported = new ArrayList<>();
         public final List<String> errors = new ArrayList<>();
+        /** Left as they were: the new version is not for this game, the installed one is. "Name (1.7)". */
+        public final List<String> kept = new ArrayList<>();
+        /** Installed, though not made for this game's version. "Name (1.7)". */
+        public final List<String> otherVersion = new ArrayList<>();
         public boolean ok() { return errors.isEmpty() && !imported.isEmpty(); }
     }
 
@@ -37,11 +41,20 @@ public final class ModImporter {
      * @param fallbackName name to use if a mod sits at the zip root (no wrapping folder)
      */
     public static Result importZip(File zipFile, File modsDir, String fallbackName) {
-        return importZip(zipFile, modsDir, fallbackName, true);
+        return importZip(zipFile, modsDir, fallbackName, 0);
     }
 
-    private static Result importZip(File zipFile, File modsDir, String fallbackName, boolean openInnerZips) {
+    /** As above; {@code archiveTime}: when the player's archive was last changed (ms), 0 when unknown. */
+    public static Result importZip(File zipFile, File modsDir, String fallbackName, long archiveTime) {
+        return importZip(zipFile, modsDir, fallbackName, archiveTime, true);
+    }
+
+    private static Result importZip(File zipFile, File modsDir, String fallbackName, long archiveTime,
+                                    boolean openInnerZips) {
         Result r = new Result();
+        // A mod is unpacked here first, next to Mods, and takes the old copy's place once it is whole.
+        File fresh = new File(modsDir.getAbsoluteFile().getParentFile(), ".rimdroid_mod_new");
+        java.util.Set<File> placed = new java.util.HashSet<>();   // folders this zip has filled
         ZipFile zf = null;
         try {
             zf = new ZipFile(zipFile);
@@ -88,10 +101,9 @@ public final class ModImporter {
                 if (destName.isEmpty()) destName = sanitize(fallbackName);
                 if (destName.isEmpty()) destName = "mod";
 
-                File destDir = new File(modsDir, destName);
-                deleteRecursive(destDir);
-                if (!destDir.mkdirs()) { r.errors.add("Cannot create " + destName); continue; }
-                String destCanon = destDir.getCanonicalPath();
+                deleteRecursive(fresh);
+                if (!fresh.mkdirs()) { r.errors.add("Cannot create " + destName); continue; }
+                String destCanon = fresh.getCanonicalPath();
 
                 Enumeration<? extends ZipEntry> e2 = zf.entries();
                 while (e2.hasMoreElements()) {
@@ -101,7 +113,7 @@ public final class ModImporter {
                     String rel = prefix.isEmpty() ? name : name.substring(prefix.length());
                     if (rel.isEmpty()) continue;
 
-                    File out = new File(destDir, rel);
+                    File out = new File(fresh, rel);
                     // zip-slip guard
                     String outCanon = out.getCanonicalPath();
                     if (!outCanon.equals(destCanon) && !outCanon.startsWith(destCanon + File.separator)) continue;
@@ -117,8 +129,35 @@ public final class ModImporter {
                     }
                 }
                 // Which Workshop version this is, and when it came: the mods screen's update check.
-                com.rimdroid.mods.ModUpdates.writeMarker(destDir, zf.getComment());
-                r.imported.add(destName);
+                com.rimdroid.mods.ModUpdates.writeMarker(fresh, zf.getComment(), archiveTime);
+                com.rimdroid.mods.ModList.Mod mod = modsDir.getName().equals("Mods")
+                        ? com.rimdroid.mods.ModList.basics(fresh) : null;   // DLC (Data/) go by their folder name only
+                List<File> old = mod == null ? new ArrayList<>() : sameMod(mod, modsDir, placed);
+                String game = com.rimdroid.mods.ModList.gameVersion(modsDir.getAbsoluteFile().getParentFile());
+                if (mod != null && !mod.supports(game)) {
+                    // Combat Extended 17.8 (1.7 only) on 1.6: the game fails to load and switches every mod off.
+                    String line = (mod.name.equals(fresh.getName()) ? destName : mod.name)
+                            + " (" + String.join(", ", mod.supportedVersions) + ")";
+                    boolean works = false;
+                    for (File f : old) {
+                        com.rimdroid.mods.ModList.Mod m = com.rimdroid.mods.ModList.basics(f);
+                        if (m == null || !m.supports(game)) continue;
+                        works = true;
+                        com.rimdroid.mods.ModUpdates.markSkipped(f, zf.getComment(), game);
+                    }
+                    if (works) { r.kept.add(line); continue; }
+                    r.otherVersion.add(line);
+                }
+                File destDir = new File(modsDir, destName);
+                if (!old.isEmpty() && !old.contains(destDir)) destDir = old.get(0);
+                if (!replace(destDir, fresh)) { r.errors.add("Cannot replace " + destDir.getName()); continue; }
+                placed.add(destDir);
+                // Second copies of this very Workshop item, left by updates before 1.0.0.
+                long id = com.rimdroid.mods.ModUpdates.workshopId(destDir);
+                for (File copy : old)
+                    if (!copy.equals(destDir) && id != 0 && com.rimdroid.mods.ModUpdates.workshopId(copy) == id)
+                        deleteRecursive(copy);
+                r.imported.add(destDir.getName());
             }
 
             // 3. Each inner zip: copied out next to the outer one, installed, deleted.
@@ -128,8 +167,10 @@ public final class ModImporter {
                 File tmp = new File(zipFile.getParentFile(), "inner_" + sanitize(name) + ".zip");
                 try {
                     try (InputStream in = zf.getInputStream(zf.getEntry(entryName))) { copy(in, tmp); }
-                    Result inner = importZip(tmp, modsDir, name, false);
+                    Result inner = importZip(tmp, modsDir, name, archiveTime, false);
                     r.imported.addAll(inner.imported);
+                    r.kept.addAll(inner.kept);
+                    r.otherVersion.addAll(inner.otherVersion);
                     for (String err : inner.errors) r.errors.add(base + ": " + err);
                 } finally {
                     //noinspection ResultOfMethodCallIgnored
@@ -139,9 +180,42 @@ public final class ModImporter {
         } catch (IOException ex) {
             r.errors.add(ex.getMessage() != null ? ex.getMessage() : "I/O error");
         } finally {
+            deleteRecursive(fresh);
             if (zf != null) try { zf.close(); } catch (IOException ignored) {}
         }
         return r;
+    }
+
+    /**
+     * The folders in Mods that hold this mod already, under whatever name: an update must not become a
+     * second copy beside the old one. The same packageId, unless both say they are different Workshop
+     * items (a fork that kept the original's packageId).
+     */
+    private static List<File> sameMod(com.rimdroid.mods.ModList.Mod fresh, File modsDir, java.util.Set<File> except) {
+        List<File> out = new ArrayList<>();
+        File[] folders = modsDir.listFiles();
+        if (folders == null) return out;
+        long id = com.rimdroid.mods.ModUpdates.workshopId(fresh.folder);
+        java.util.Arrays.sort(folders);
+        for (File f : folders) {
+            com.rimdroid.mods.ModList.Mod m = except.contains(f) ? null : com.rimdroid.mods.ModList.basics(f);
+            if (m == null || !m.packageId.equals(fresh.packageId)) continue;
+            long other = com.rimdroid.mods.ModUpdates.workshopId(f);
+            if (id == 0 || other == 0 || id == other) out.add(f);
+        }
+        return out;
+    }
+
+    /** Puts {@code fresh} in {@code dest}'s place; the old folder comes back when that fails. */
+    private static boolean replace(File dest, File fresh) {
+        File old = new File(fresh.getParentFile(), ".rimdroid_mod_old");
+        deleteRecursive(old);
+        boolean had = dest.exists();
+        if (had && !dest.renameTo(old)) return false;
+        if (fresh.renameTo(dest)) { deleteRecursive(old); return true; }
+        //noinspection ResultOfMethodCallIgnored
+        if (had) old.renameTo(dest);
+        return false;
     }
 
     private static String lastSegment(String prefix) {

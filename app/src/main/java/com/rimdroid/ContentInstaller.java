@@ -126,6 +126,9 @@ public final class ContentInstaller {
         install(act, zipUris, instance, intoData, null);
     }
 
+    /** Told on the main thread when an install is over: the Mods screen, while it is open. */
+    public static Runnable modsChanged;
+
     /** Hooks for a caller that installs on the player's behalf ("Install missing" in the mod sorter). */
     public interface Extras {
         /** Worker thread, once something got installed; the text returned goes into the result dialog. */
@@ -148,6 +151,7 @@ public final class ContentInstaller {
         new Thread(() -> {
             final List<String> allImported = new ArrayList<>();
             final List<String> allErrors = new ArrayList<>();
+            final List<String> kept = new ArrayList<>(), otherVersion = new ArrayList<>();
 
             int index = 0;
             for (Uri zipUri : zipUris) {
@@ -174,9 +178,11 @@ public final class ContentInstaller {
                     continue;
                 }
 
-                ModImporter.Result r = ModImporter.importZip(cache, destDir, fallback);
+                ModImporter.Result r = ModImporter.importZip(cache, destDir, fallback, lastModified(act, zipUri));
                 //noinspection ResultOfMethodCallIgnored
                 cache.delete();
+                kept.addAll(r.kept);
+                otherVersion.addAll(r.otherVersion);
 
                 if (r.ok()) {
                     allImported.addAll(r.imported);
@@ -199,20 +205,30 @@ public final class ContentInstaller {
                 } else if (!allImported.isEmpty()) {
                     msg = "Installed:" + bullets(allImported)
                             + "\n\nErrors:\n" + String.join("\n", allErrors);
+                } else if (allErrors.isEmpty() && !kept.isEmpty()) {
+                    msg = "";   // nothing went in, on purpose: said below
                 } else {
                     msg = "Install failed:\n" + String.join("\n", allErrors.isEmpty() ? Collections.singletonList("Unknown error") : allErrors);
                 }
+                String game = com.rimdroid.mods.ModList.gameVersion(new File(instance.getGamePath()));
+                if (!kept.isEmpty()) msg += "\n\n" + act.getString(R.string.mods_kept_old, game, bullets(kept));
+                if (!otherVersion.isEmpty()) msg += "\n\n" + act.getString(R.string.mods_other_version, game, bullets(otherVersion));
+                msg = msg.trim();
                 if (afterText != null && !afterText.isEmpty()) msg += "\n\n" + afterText;
                 String note = extras == null ? null : extras.note();
                 if (note != null && !note.isEmpty()) msg += "\n\n" + note;
                 if (extras != null) extras.beforeReport();
-                MaterialAlertDialogBuilder report = new MaterialAlertDialogBuilder(act, R.style.ThemeOverlay_RimDroid_ButtonDialog)
+                if (modsChanged != null) modsChanged.run();
+                // The screen that started it may be gone (the phone was turned): use the one in front.
+                Activity host = act.isFinishing() || act.isDestroyed() ? LauncherActivity.inFront() : act;
+                if (host == null) { Toast.makeText(act.getApplicationContext(), msg, Toast.LENGTH_LONG).show(); return; }
+                MaterialAlertDialogBuilder report = new MaterialAlertDialogBuilder(host, R.style.ThemeOverlay_RimDroid_ButtonDialog)
                         .setTitle(totalFiles > 1 ? "Installation Complete" : "Install mod / DLC")
                         .setMessage(msg)
                         .setPositiveButton("OK", null);
                 // Something went in: "Mods" opens this instance's mod list, unless it is already open
                 // (a download started from the Mods screen goes back there before this report).
-                androidx.navigation.NavController nav = launcherNav(act);
+                androidx.navigation.NavController nav = launcherNav(host);
                 if (!allImported.isEmpty() && nav != null && nav.getCurrentDestination() != null
                         && nav.getCurrentDestination().getId() != R.id.mods_fragment) {
                     String name = instance.getName();
@@ -229,7 +245,7 @@ public final class ContentInstaller {
     }
 
     /** The launcher's navigation, or null outside it (the report then has only OK). */
-    private static androidx.navigation.NavController launcherNav(Activity act) {
+    static androidx.navigation.NavController launcherNav(Activity act) {
         if (!(act instanceof LauncherActivity) || act.isFinishing()) return null;
         try { return androidx.navigation.Navigation.findNavController(act, R.id.nav_host_fragment); }
         catch (RuntimeException e) { return null; }
@@ -287,6 +303,18 @@ public final class ContentInstaller {
         } catch (Exception ignored) {}
         String seg = uri.getLastPathSegment();
         return seg != null ? seg : "mod.zip";
+    }
+
+    /** When the file was last changed (ms), or 0 when its provider does not say. */
+    static long lastModified(Context context, Uri uri) {
+        if ("file".equals(uri.getScheme()) && uri.getPath() != null) return new File(uri.getPath()).lastModified();
+        try (Cursor c = context.getContentResolver().query(uri, null, null, null, null)) {
+            if (c == null || !c.moveToFirst()) return 0;
+            int i = c.getColumnIndex(android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED);
+            return i < 0 || c.isNull(i) ? 0 : c.getLong(i);
+        } catch (RuntimeException e) {
+            return 0;
+        }
     }
 
     private static String displayNames(Context context, List<Uri> zipUris) {

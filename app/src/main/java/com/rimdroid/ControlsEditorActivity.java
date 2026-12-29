@@ -221,6 +221,7 @@ public class ControlsEditorActivity extends Activity implements InputControlsVie
             com.rimdroid.input.TouchpadElement t = (com.rimdroid.input.TouchpadElement) el;
             addSlider("Sensitivity", 25, 800, Math.round(t.getSensitivity() * 100), "%",
                     v -> t.setSensitivity(v / 100f));
+            addCheckbox("Tap = left click", !t.isTapDisabled(), on -> t.setTapDisabled(!on));
             addCheckbox("No outline", t.isNoOutline(), t::setNoOutline);
             addCheckbox("Full screen (in the game: anywhere off the other controls)", t.isFullScreen(), t::setFullScreen);
         } else if (el instanceof com.rimdroid.input.ScrollBarElement) {

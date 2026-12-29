@@ -20,6 +20,18 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
+            <!-- Not signed with the release key: a repacked copy (LauncherFragment.showRepackWarning). -->
+            <TextView
+                android:id="@+id/tv_not_original"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_margin="12dp"
+                android:gravity="center"
+                android:textColor="#E53935"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
             <!-- An install / update in progress (InstallerService.STATE), above the instances. -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/install_progress_card"

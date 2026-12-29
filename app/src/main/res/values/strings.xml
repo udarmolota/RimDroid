@@ -103,7 +103,7 @@
          only, like the release notes it is cut from. Read with getText, so <b>/<i> are kept; keep it on
          one line, because a line break inside a string resource turns into a leading space. -->
     <string name="release_notes_title">What\'s new in v%1$s</string>
-    <string name="release_notes_body"><b>– RimDroid 1.0: out of beta</b>\nRimWorld 1.6 and 1.7 are both playable, with mods.\n\n<b>– RimWorld 1.7.5041</b>\nFixed the black menu background, missing pictures and colored dots on the map. The first start of 1.7 after this update may take longer than usual.\n\n<b>– Smarter mod sorting</b>\nMods screen → Sort: libraries go first, dependencies and \"load after\" rules are respected. Hold Sort to sort alphabetically.\n\n<b>– Shrink big mod pictures</b>\nA button on the Mods screen: mods take less storage and the first start is faster.\n\n<b>– Steam: sign in once, hours count</b>\nTick \"Remember Steam sign-in\" when downloading the game or syncing cloud saves. Side menu → Steam Account → \"Count play time on Steam\": your hours count while you play.\n\n<b>– Combat Extended on 1.7</b>\nAll its patches load.\n\n<i>Before updating, back up your saves: bottom bar → Import → Saves → Export.</i></string>
+    <string name="release_notes_body"><b>– RimDroid 1.0: out of beta</b>\nRimWorld 1.6 and 1.7 are both playable, with mods.\n\n<b>– RimWorld 1.7.5041</b>\nFixed the black menu background, missing pictures and colored dots on the map. The first start of 1.7 after this update may take longer than usual.\n\n<b>– The keyboard opens by itself (1.7)</b>\nTap a text field and start typing. You can turn it off in Settings → Auto-show keyboard. Thanks to Wishing-Qi!\n\n<b>– Smarter mod sorting</b>\nMods screen → Sort: libraries go first, dependencies and \"load after\" rules are respected. Hold Sort to sort alphabetically. Thanks to MushussuBabylon!\n\n<b>– Shrink big mod pictures</b>\nA button on the Mods screen: mods take less storage and the first start is faster.\n\n<b>– Steam: sign in once, hours count</b>\nTick \"Remember Steam sign-in\" when downloading the game or syncing cloud saves. Side menu → Steam Account → \"Count play time on Steam\": your hours count while you play.\n\n<b>– Combat Extended on 1.7</b>\nAll its patches load.\n\n<i>Before updating, back up your saves: bottom bar → Import → Saves → Export.</i></string>
     <!-- Drawer footer icon labels (accessibility) -->
     <string name="link_x">RimDroid on X</string>
     <string name="link_reddit">RimDroid on Reddit</string>
@@ -233,7 +233,7 @@
     <string name="download_unstable">Manifest from the unstable branch (beta)</string>
     <string name="download_user_hint">Steam username</string>
     <string name="download_pass_hint">Steam password</string>
-    <string name="download_login_note">Your login is sent to Steam (the same way DepotDownloader works) and is NOT stored. Approve the sign-in in your Steam Mobile app, or enter the Steam Guard code when asked.</string>
+    <string name="download_login_note">Confirm the sign-in in the Steam Mobile app: Steam Guard must be turned on there. Your password goes straight to Steam and is never stored here.</string>
 
     <!-- GOG sign-in. Deliberately NOT the Steam wording: a WebView login cannot work without
          leaving cookies in this app\'s store, so promising that nothing is kept would be false. -->
@@ -284,6 +284,7 @@
     <string name="download_mods_browser_start">Get download link (browser)</string>
     <string name="download_cancel">Cancel download</string>
     <string name="download_cancel_confirm">Cancel the download in progress?</string>
+    <string name="download_cancel_keep">Keep downloading</string>
     <string name="zink_zfa_label">Zink ZFA (Vulkan, recommended)</string>
     <string name="mobileglues_label">MobileGlues (GL over GLES, experimental, no Vulkan)</string>
     <string name="debug_mode">Debug mode (verbose log)</string>
@@ -576,4 +577,17 @@
     <string name="mods_shrink_done">Pictures shrunk: %1$d of %2$d. Freed: %3$s</string>
     <string name="auto_keyboard_label">Auto-show keyboard</string>
     <string name="auto_keyboard_hint">Automatically opens the keyboard when a text field is focused in RimWorld 1.7.</string>
+    <string name="update_new_title">RimDroid %1$s is out</string>
+    <string name="update_new_message">You have %1$s. The new version is on GitHub.</string>
+    <string name="update_open_github">Open GitHub</string>
+    <string name="update_later">Later</string>
+    <string name="not_original_warning">This is not the original RimDroid.</string>
+    <string name="not_original_link">The original is here: %1$s</string>
+    <string name="mods_update_current_count">Up to date: %1$d</string>
+    <string name="mods_update_not_checked">Not checked: %1$d. These mods have no Workshop ID.</string>
+    <string name="mods_update_no_answer">Steam gave no answer for: %1$d.</string>
+    <string name="mods_update_after_game">The mods will be installed once the game is closed.</string>
+    <string name="mods_install_busy">Mods are being installed. Start the game when it is done.</string>
+    <string name="mods_kept_old">Not updated, the new version is not for RimWorld %1$s. Your working version stays:%2$s</string>
+    <string name="mods_other_version">Not made for RimWorld %1$s, the game may not start with it:%2$s</string>
 </resources>

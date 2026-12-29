@@ -39,6 +39,9 @@ public class ControlElementDescription {
     /** TOUCHPAD: in the game it takes a touch anywhere not on another control, and draws nothing
      *  (the editor keeps it at its own size so it can be picked). Absent in older layouts = false. */
     public boolean fullScreen;
+    /** TOUCHPAD: a tap does not click, the pad only moves the cursor (from Zomdroid). Stored inverted,
+     *  so that older layouts, where it is absent, keep the tap. */
+    public boolean tapDisabled;
 
     public ControlElementDescription() {
         // defaults for Gson / fields missing in older JSON

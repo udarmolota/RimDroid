@@ -64,6 +64,8 @@ public class ModsFragment extends Fragment {
     private View btnSort, btnEnableAll, btnDisableAll, btnCopy, btnCheckUpdates, btnShrink;
     /** The update check's answers and the ones being asked, by mod folder (mods.ModUpdates). */
     private final java.util.Map<File, com.rimdroid.mods.ModUpdates.Status> updates = new java.util.HashMap<>();
+    /** When each answer was asked for: a mod installed since then has none (see refresh). */
+    private final java.util.Map<File, Long> askedAt = new java.util.HashMap<>();
     private final java.util.Set<File> checking = new java.util.HashSet<>();
     /** Workshop IDs of the installed mods, read once per refresh (0 = none). */
     private final java.util.Map<File, Long> workshopIds = new java.util.HashMap<>();
@@ -229,39 +231,59 @@ public class ModsFragment extends Fragment {
         return out;
     }
 
+    /** The listed mods with no Workshop ID: Steam cannot be asked about them. */
+    private int unlinkedMods() {
+        int n = 0;
+        for (Object o : rows) {
+            ModList.Mod m = o instanceof Row ? ((Row) o).mod : null;
+            Long id = m != null ? workshopIds.get(m.folder) : null;
+            if (m != null && !m.official && (id == null || id == 0)) n++;
+        }
+        return n;
+    }
+
     private void checkAllUpdates() {
         List<ModList.Mod> mods = workshopMods();
+        if (mods.isEmpty() && unlinkedMods() > 0) { showCheckResult(0, 0, unlinkedMods()); return; }
         if (mods.isEmpty()) { Toast.makeText(requireContext(), R.string.mods_update_none_checkable, Toast.LENGTH_SHORT).show(); return; }
         checkUpdates(mods, true);
     }
 
     /** Asks Steam about these mods off the UI thread; {@code summary}: then say how many have updates. */
     private void checkUpdates(List<ModList.Mod> mods, boolean summary) {
+        int unlinked = summary ? unlinkedMods() : 0;
         List<File> dirs = new ArrayList<>();
         for (ModList.Mod m : mods) dirs.add(m.folder);
         checking.addAll(dirs);
         adapter.notifyDataSetChanged();
         android.content.Context app = requireContext().getApplicationContext();
+        long asked = System.currentTimeMillis();
         new Thread(() -> {
             java.util.Map<File, com.rimdroid.mods.ModUpdates.Status> result = com.rimdroid.mods.ModUpdates.check(dirs);
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
                 checking.removeAll(dirs);
-                updates.putAll(result);
+                for (Map.Entry<File, com.rimdroid.mods.ModUpdates.Status> answer : result.entrySet()) {
+                    if (com.rimdroid.mods.ModUpdates.installedSince(answer.getKey(), asked)) continue;
+                    updates.put(answer.getKey(), answer.getValue());
+                    askedAt.put(answer.getKey(), asked);
+                }
                 if (!isAdded()) return;
                 adapter.notifyDataSetChanged();
                 List<ModList.Mod> outdated = new ArrayList<>();
-                boolean unknown = false;
+                int noAnswer = 0;
                 for (ModList.Mod m : mods) {
                     com.rimdroid.mods.ModUpdates.Status st = result.get(m.folder);
                     if (st == com.rimdroid.mods.ModUpdates.Status.UPDATE) outdated.add(m);
-                    else if (st != com.rimdroid.mods.ModUpdates.Status.CURRENT) unknown = true;
+                    else if (st != com.rimdroid.mods.ModUpdates.Status.CURRENT) noAnswer++;
                 }
                 if (summary) {
-                    if (outdated.isEmpty()) {
-                        Toast.makeText(app, unknown ? R.string.mods_update_failed : R.string.mods_update_all_current,
+                    if (outdated.isEmpty() && noAnswer < mods.size() && noAnswer + unlinked > 0) {
+                        showCheckResult(mods.size() - noAnswer, noAnswer, unlinked);
+                    } else if (outdated.isEmpty()) {
+                        Toast.makeText(app, noAnswer > 0 ? R.string.mods_update_failed : R.string.mods_update_all_current,
                                 Toast.LENGTH_LONG).show();
                     } else {
-                        offerUpdates(outdated);
+                        offerUpdates(outdated, notChecked(noAnswer, unlinked));
                     }
                 } else if (mods.size() == 1) {
                     com.rimdroid.mods.ModUpdates.Status st = result.get(mods.get(0).folder);
@@ -273,13 +295,30 @@ public class ModsFragment extends Fragment {
         }, "rd-mod-updates").start();
     }
 
+    /** How many mods the check says nothing about, and why; "" when it covered them all. */
+    private String notChecked(int noAnswer, int unlinked) {
+        StringBuilder sb = new StringBuilder();
+        if (noAnswer > 0) sb.append(getString(R.string.mods_update_no_answer, noAnswer)).append("\n\n");
+        if (unlinked > 0) sb.append(getString(R.string.mods_update_not_checked, unlinked));
+        return sb.toString().trim();
+    }
+
+    /** No updates, but not every mod could be checked: "all up to date" would be untrue. */
+    private void showCheckResult(int current, int noAnswer, int unlinked) {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(getString(R.string.mods_update_current_count, current))
+                .setMessage(notChecked(noAnswer, unlinked))
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+    }
+
     /** "N mods have updates: download them?" and then the usual Workshop download into this instance. */
-    private void offerUpdates(List<ModList.Mod> outdated) {
+    private void offerUpdates(List<ModList.Mod> outdated, String unchecked) {
         StringBuilder names = new StringBuilder();
         for (ModList.Mod m : outdated) names.append("• ").append(m.name).append('\n');
         new MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_RimDroid_ButtonDialog)
                 .setTitle(getString(R.string.mods_update_found, outdated.size()))
-                .setMessage(names.toString().trim())
+                .setMessage((names + "\n" + unchecked).trim())
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.mods_update_download, (d, w) -> downloadUpdates(outdated))
                 .show();
@@ -312,10 +351,19 @@ public class ModsFragment extends Fragment {
         if (root != null) Navigation.findNavController(root).navigate(R.id.action_download_game, args);
     }
 
+    private final Runnable modsChanged = () -> { if (isAdded()) refresh(); };
+
+    @Override
+    public void onPause() {
+        if (com.rimdroid.ContentInstaller.modsChanged == modsChanged) com.rimdroid.ContentInstaller.modsChanged = null;
+        super.onPause();
+    }
+
     @Override
     public void onResume() {
         super.onResume();
         refresh();   // mods may have been installed or downloaded in the meantime
+        com.rimdroid.ContentInstaller.modsChanged = modsChanged;   // ... or while this screen is open
         // A fresher copy of the players' load-order rules for the next sort, at most once a day.
         com.rimdroid.mods.CommunityRules.refreshInBackground(requireContext().getApplicationContext());
     }
@@ -361,6 +409,8 @@ public class ModsFragment extends Fragment {
         btnShrink.setEnabled(!running);
         workshopIds.clear();
         for (ModList.Mod m : mods) if (!m.official) workshopIds.put(m.folder, com.rimdroid.mods.ModUpdates.workshopId(m.folder));
+        // Checked while its update was still downloading: "update" is no longer true once installed.
+        updates.keySet().removeIf(f -> com.rimdroid.mods.ModUpdates.installedSince(f, askedAt.getOrDefault(f, 0L)));
         btnCheckUpdates.setEnabled(true);
 
         String q = etSearch.getText().toString().trim().toLowerCase(Locale.ROOT);
@@ -955,7 +1005,7 @@ public class ModsFragment extends Fragment {
                 ModList.Mod mod = r.mod;
                 upd.setOnClickListener(x -> {
                     if (updates.get(mod.folder) == com.rimdroid.mods.ModUpdates.Status.UPDATE) {
-                        offerUpdates(java.util.Collections.singletonList(mod));
+                        offerUpdates(java.util.Collections.singletonList(mod), "");
                     } else {
                         checkUpdates(java.util.Collections.singletonList(mod), false);
                     }

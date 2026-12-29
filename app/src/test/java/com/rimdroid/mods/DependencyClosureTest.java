@@ -14,7 +14,7 @@ public class DependencyClosureTest {
 
     private void mod(String id, String... deps) {
         ModList.Mod m = new ModList.Mod(null, id, id, "", "", Arrays.asList(), false);
-        for (String d : deps) m.dependencies.add(new ModList.Dependency(d, "", ""));
+        for (String d : deps) m.dependencies.add(new ModList.Dependency(d, "", "", new java.util.ArrayList<>()));
         installed.put(id, m);
     }
 

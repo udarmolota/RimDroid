@@ -210,7 +210,7 @@
     <string name="download_unstable">该 Manifest 属于 unstable 分支（测试版）</string>
     <string name="download_user_hint">Steam 用户名</string>
     <string name="download_pass_hint">Steam 密码</string>
-    <string name="download_login_note">你的登录信息会发送至 Steam（原理与 DepotDownloader 相同），绝不会被保存。请在 Steam 手机应用中批准登录，或按提示输入 Steam 令牌验证码。</string>
+    <string name="download_login_note">登录需在 Steam 手机应用中确认，且应用中必须已开启 Steam 令牌。密码直接发给 Steam，不会保存在本地。</string>
 
     <!-- GOG sign-in. -->
     <string name="nav_gog_login">登录 GOG</string>
@@ -259,6 +259,7 @@
     <string name="download_mods_browser_start">获取下载链接（浏览器）</string>
     <string name="download_cancel">取消下载</string>
     <string name="download_cancel_confirm">要取消正在进行的下载吗？</string>
+    <string name="download_cancel_keep">继续下载</string>
     <string name="zink_zfa_label">Zink ZFA（Vulkan，推荐）</string>
     <string name="mobileglues_label">MobileGlues（GL 转 GLES，实验性，不使用 Vulkan）</string>
     <string name="debug_mode">调试模式（详细日志）</string>
@@ -336,7 +337,7 @@
     <string name="vk_compat_off">关闭</string>
     <string name="vk_compat_hint">如果画面卡在 Logo 或菜单界面，但游戏本身仍在运行，请开启此项。画面效果完全相同，只是 Unity 构建每一帧的方式不同。下次启动时生效。</string>
     <string name="release_notes_title">v%1$s 更新内容</string>
-    <string name="release_notes_body"><b>– RimDroid 1.0：结束测试版</b>\nRimWorld 1.6 和 1.7 都可以游玩，支持模组。\n\n<b>– RimWorld 1.7.5041</b>\n修复了菜单背景变黑、图片缺失以及地图上的彩色斑点。更新后首次启动 1.7 可能比平时更久。\n\n<b>– 更聪明的模组排序</b>\n模组页面 → 排序：前置库优先，遵守依赖和“在…之后加载”规则。长按排序按钮按字母排序。\n\n<b>– 缩小模组中的大图片</b>\n模组页面上的按钮：模组占用的空间更少，首次启动更快。\n\n<b>– Steam：登录一次，时长照算</b>\n下载游戏或同步云存档时勾选“记住 Steam 登录”。侧边菜单 → Steam 账号 → “在 Steam 上统计游戏时间”：游玩期间计入你的时长。\n\n<b>– 1.7 支持 Combat Extended</b>\n它的所有补丁都能加载。\n\n<i>更新前请备份存档：底部栏 → 导入 → 存档 → 导出。</i></string>
+    <string name="release_notes_body"><b>– RimDroid 1.0：结束测试版</b>\nRimWorld 1.6 和 1.7 都可以游玩，支持模组。\n\n<b>– RimWorld 1.7.5041</b>\n修复了菜单背景变黑、图片缺失以及地图上的彩色斑点。更新后首次启动 1.7 可能比平时更久。\n\n<b>– 键盘自动弹出（1.7）</b>\n点文本框即可输入。可在“设置”→“自动弹出键盘”中关闭。感谢 Wishing-Qi！\n\n<b>– 更聪明的模组排序</b>\n模组页面 → 排序：前置库优先，遵守依赖和“在…之后加载”规则。长按排序按钮按字母排序。感谢 MushussuBabylon！\n\n<b>– 缩小模组中的大图片</b>\n模组页面上的按钮：模组占用的空间更少，首次启动更快。\n\n<b>– Steam：登录一次，时长照算</b>\n下载游戏或同步云存档时勾选“记住 Steam 登录”。侧边菜单 → Steam 账号 → “在 Steam 上统计游戏时间”：游玩期间计入你的时长。\n\n<b>– 1.7 支持 Combat Extended</b>\n它的所有补丁都能加载。\n\n<i>更新前请备份存档：底部栏 → 导入 → 存档 → 导出。</i></string>
     <string name="nav_mods">模组</string>
     <string name="mods_active">已启用（%1$d）— 按加载顺序排序</string>
     <string name="mods_inactive">未启用（%1$d）</string>
@@ -559,4 +560,17 @@
     <string name="mods_shrink_done">已缩小图片：%1$d / %2$d，释放空间：%3$s</string>
     <string name="auto_keyboard_label">自动弹出键盘</string>
     <string name="auto_keyboard_hint">在 RimWorld 1.7 中聚焦文本框时自动拉起输入法键盘。</string>
+    <string name="update_new_title">RimDroid %1$s 已发布</string>
+    <string name="update_new_message">你安装的是 %1$s。新版本在 GitHub 上。</string>
+    <string name="update_open_github">打开 GitHub</string>
+    <string name="update_later">稍后</string>
+    <string name="not_original_warning">这不是 RimDroid 的原版。</string>
+    <string name="not_original_link">原版在这里：%1$s</string>
+    <string name="mods_update_current_count">已是最新：%1$d</string>
+    <string name="mods_update_not_checked">未检查：%1$d。这些模组没有创意工坊 ID</string>
+    <string name="mods_update_no_answer">Steam 未返回结果：%1$d</string>
+    <string name="mods_update_after_game">关闭游戏后将安装模组</string>
+    <string name="mods_install_busy">正在安装模组，请在完成后再启动游戏</string>
+    <string name="mods_kept_old">未更新：新版本不支持 RimWorld %1$s，已保留可用的旧版本：%2$s</string>
+    <string name="mods_other_version">不支持 RimWorld %1$s，启用后游戏可能无法启动：%2$s</string>
 </resources>

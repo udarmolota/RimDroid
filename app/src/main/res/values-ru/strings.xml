@@ -213,7 +213,7 @@
     <string name="download_unstable">Манифест из ветки unstable (бета)</string>
     <string name="download_user_hint">Логин Steam</string>
     <string name="download_pass_hint">Пароль Steam</string>
-    <string name="download_login_note">Логин отправляется в Steam (так же, как это делает DepotDownloader) и НЕ сохраняется. Подтвердите вход в приложении Steam Mobile или введите код Steam Guard, когда попросят.</string>
+    <string name="download_login_note">Вход подтверждается в приложении Steam Mobile: в нём должен быть включён Steam Guard. Пароль уходит напрямую в Steam и здесь не сохраняется.</string>
 
     <string name="nav_gog_login">Вход в GOG</string>
     <string name="gog_login_note">Входите по почте и паролю GOG. Вход через привязанный аккаунт внутри приложения не доходит до конца — если вы обычно заходите так, сначала задайте пароль GOG: gog.com → Sign in → Password reset.</string>
@@ -261,6 +261,7 @@
     <string name="download_mods_browser_start">Получить ссылку (браузер)</string>
     <string name="download_cancel">Отменить скачивание</string>
     <string name="download_cancel_confirm">Отменить текущее скачивание?</string>
+    <string name="download_cancel_keep">Продолжить скачивание</string>
     <string name="zink_zfa_label">Zink ZFA (Vulkan, рекомендуется)</string>
     <string name="mobileglues_label">MobileGlues (GL через GLES — экспериментальный, без Vulkan)</string>
     <string name="debug_mode">Режим отладки (подробный лог)</string>
@@ -332,7 +333,7 @@
     <string name="vk_compat_off">Выключено</string>
     <string name="vk_compat_hint">Включи, если картинка замирает на логотипе или в меню, а игра при этом продолжает работать. Картинка та же, Unity иначе собирает каждый кадр. Действует со следующего запуска.</string>
     <string name="release_notes_title">Что нового в v%1$s</string>
-    <string name="release_notes_body"><b>– RimDroid 1.0: выход из беты</b>\nRimWorld 1.6 и 1.7 играются, с модами.\n\n<b>– RimWorld 1.7.5041</b>\nИсправлены чёрный фон меню, пропавшие картинки и цветные точки на карте. Первый запуск 1.7 после обновления может быть дольше обычного.\n\n<b>– Умная сортировка модов</b>\nЭкран модов → Сортировать: сначала библиотеки, зависимости и правила «загружать после» соблюдаются. Удерживайте кнопку — сортировка по алфавиту.\n\n<b>– Уменьшение больших картинок модов</b>\nКнопка на экране модов: моды займут меньше места, а первый запуск станет быстрее.\n\n<b>– Steam: вход один раз, часы идут</b>\nОтметьте «Запомнить вход в Steam» при скачивании игры или синхронизации облачных сохранений. Боковое меню → Аккаунт Steam → «Засчитывать время игры в Steam»: часы считаются, пока вы играете.\n\n<b>– Combat Extended на 1.7</b>\nВсе его патчи загружаются.\n\n<i>Перед обновлением сделайте копию сохранений: нижняя панель → Импорт → Сохранения → Экспорт.</i></string>
+    <string name="release_notes_body"><b>– RimDroid 1.0: выход из беты</b>\nRimWorld 1.6 и 1.7 играются, с модами.\n\n<b>– RimWorld 1.7.5041</b>\nИсправлены чёрный фон меню, пропавшие картинки и цветные точки на карте. Первый запуск 1.7 после обновления может быть дольше обычного.\n\n<b>– Клавиатура открывается сама (1.7)</b>\nКоснитесь текстового поля и печатайте. Отключается в Настройках → «Открывать клавиатуру автоматически». Спасибо Wishing-Qi!\n\n<b>– Умная сортировка модов</b>\nЭкран модов → Сортировать: сначала библиотеки, зависимости и правила «загружать после» соблюдаются. Удерживайте кнопку — сортировка по алфавиту. Спасибо MushussuBabylon!\n\n<b>– Уменьшение больших картинок модов</b>\nКнопка на экране модов: моды займут меньше места, а первый запуск станет быстрее.\n\n<b>– Steam: вход один раз, часы идут</b>\nОтметьте «Запомнить вход в Steam» при скачивании игры или синхронизации облачных сохранений. Боковое меню → Аккаунт Steam → «Засчитывать время игры в Steam»: часы считаются, пока вы играете.\n\n<b>– Combat Extended на 1.7</b>\nВсе его патчи загружаются.\n\n<i>Перед обновлением сделайте копию сохранений: нижняя панель → Импорт → Сохранения → Экспорт.</i></string>
     <string name="nav_mods">Моды</string>
     <string name="mods_active">Включённые (%1$d) — в порядке загрузки</string>
     <string name="mods_inactive">Выключенные (%1$d)</string>
@@ -553,4 +554,19 @@
     <string name="mods_shrink_confirm">Найдено картинок от %2$d пикселей: %1$d, всего %3$s. Их ширина и высота станут минимум вдвое меньше: займут меньше места, первый запуск быстрее, но вблизи они будут менее чёткими. Меняются сами файлы модов; вернуть оригиналы можно, только скачав мод заново.</string>
     <string name="mods_shrink_go">Уменьшить</string>
     <string name="mods_shrink_done">Уменьшено картинок: %1$d из %2$d. Освобождено: %3$s</string>
+    <string name="auto_keyboard_label">Открывать клавиатуру автоматически</string>
+    <string name="auto_keyboard_hint">Клавиатура телефона сама открывается, когда вы касаетесь текстового поля в RimWorld 1.7.</string>
+    <string name="update_new_title">Вышла RimDroid %1$s</string>
+    <string name="update_new_message">У вас %1$s. Новая версия на GitHub.</string>
+    <string name="update_open_github">Открыть GitHub</string>
+    <string name="update_later">Позже</string>
+    <string name="not_original_warning">У вас установлена не оригинальная версия RimDroid.</string>
+    <string name="not_original_link">Оригинал тут: %1$s</string>
+    <string name="mods_update_current_count">Актуальны: %1$d</string>
+    <string name="mods_update_not_checked">Не проверены: %1$d. У этих модов нет ID Мастерской.</string>
+    <string name="mods_update_no_answer">Steam не ответил по модам: %1$d.</string>
+    <string name="mods_update_after_game">Моды установятся, когда игра будет закрыта.</string>
+    <string name="mods_install_busy">Моды ещё устанавливаются. Запустите игру, когда установка закончится.</string>
+    <string name="mods_kept_old">Не обновлены: новая версия не для RimWorld %1$s. Рабочая версия осталась:%2$s</string>
+    <string name="mods_other_version">Не для RimWorld %1$s, игра может не запуститься с этим модом:%2$s</string>
 </resources>

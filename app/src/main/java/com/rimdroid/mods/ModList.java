@@ -184,6 +184,22 @@ public final class ModList {
         return mods;
     }
 
+    /** Only the packageId, name and supported versions of the mod in this folder; null without a readable About.xml. */
+    public static Mod basics(File folder) {
+        File about = new File(folder, "About/About.xml");
+        if (!about.isFile()) return null;
+        try {
+            Element root = factory().newDocumentBuilder().parse(about).getDocumentElement();
+            String id = text(root, "packageId").toLowerCase(Locale.ROOT), name = text(root, "name");
+            List<String> versions = new ArrayList<>();
+            Element sv = child(root, "supportedVersions");
+            if (sv != null) for (Element li : children(sv, "li")) versions.add(li.getTextContent().trim());
+            return id.isEmpty() ? null : new Mod(folder, id, name.isEmpty() ? folder.getName() : name, "", "", versions, false);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private static void scan(File dir, boolean official, String version, List<Mod> out) {
         File[] folders = dir.listFiles();
         if (folders == null) return;

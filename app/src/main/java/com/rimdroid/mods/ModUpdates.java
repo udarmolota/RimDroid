@@ -35,10 +35,9 @@ import java.util.regex.Pattern;
  *
  * Its version: every Steam update gets a new content manifest. ModImporter leaves a marker
  * ({@link #MARKER}) in each mod it installs: the manifest when the zip came from our Workshop download
- * (its comment says "rimdroid workshop=ID manifest=M"), and the install time always. One
+ * (its comment says "rimdroid workshop=ID manifest=M"), and how old the files are always. One
  * GetPublishedFileDetails request answers for every mod. A different manifest means an update; without
- * one, a Steam update newer than the install (the marker's time, else About.xml's date) does, which can
- * miss an old zip installed after the update but needs nothing from the mod.
+ * one, a Steam update newer than the files (the archive's date in the marker, else About.xml's) does.
  */
 public final class ModUpdates {
     private static final String TAG = "RimDroid/ModUpdates";
@@ -51,19 +50,50 @@ public final class ModUpdates {
 
     private ModUpdates() {}
 
-    /** Writes the marker into a freshly installed mod folder; {@code zipComment} may be null. */
-    public static void writeMarker(File modDir, String zipComment) {
+    /**
+     * Writes the marker into a freshly installed mod folder; {@code zipComment} may be null.
+     * {@code archiveTime}: the archive's own date (ms), 0 when unknown. It dates a mod whose version the
+     * archive does not say: an old zip installed after a Steam update used to look up to date.
+     */
+    public static void writeMarker(File modDir, String zipComment, long archiveTime) {
         Properties p = new Properties();
         if (zipComment != null) {
             Matcher m = TAG_IN_ZIP.matcher(zipComment);
             if (m.find()) { p.setProperty("id", m.group(1)); p.setProperty("manifest", m.group(2)); }
         }
-        p.setProperty("installed", String.valueOf(System.currentTimeMillis()));
+        long now = System.currentTimeMillis();
+        boolean old = !p.containsKey("manifest") && archiveTime > 0 && archiveTime < now;
+        p.setProperty("installed", String.valueOf(old ? archiveTime : now));
+        store(modDir, p);
+    }
+
+    /**
+     * The version in this zip was not installed over the mod, being for another game version: not offered
+     * again until Steam has a newer one or the instance's game changes.
+     */
+    public static void markSkipped(File modDir, String zipComment, String gameVersion) {
+        Matcher m = zipComment != null ? TAG_IN_ZIP.matcher(zipComment) : null;
+        if (m == null || !m.find()) return;
+        // The marker is about to become new: it must not make the mod's files look new as well.
+        long installed = installedAt(modDir);
+        Properties p = marker(modDir);
+        p.setProperty("installed", String.valueOf(installed));
+        p.setProperty("skipped", m.group(2));
+        p.setProperty("skippedFor", gameVersion);
+        store(modDir, p);
+    }
+
+    private static void store(File modDir, Properties p) {
         try (FileOutputStream out = new FileOutputStream(new File(modDir, MARKER))) {
             p.store(out, "RimDroid: the Workshop version this mod was installed from");
         } catch (IOException e) {
             Log.w(TAG, "cannot write " + MARKER + " in " + modDir + ": " + e);
         }
+    }
+
+    /** True when the mod was installed again after {@code time}: an older check's answer is void. */
+    public static boolean installedSince(File modDir, long time) {
+        return new File(modDir, MARKER).lastModified() > time;
     }
 
     private static Properties marker(File modDir) {
@@ -123,8 +153,12 @@ public final class ModUpdates {
         return out;
     }
 
-    private static Status compare(File modDir, long manifest, long updatedSeconds) {
-        String mine = marker(modDir).getProperty("manifest");
+    static Status compare(File modDir, long manifest, long updatedSeconds) {
+        Properties p = marker(modDir);
+        if (manifest != 0 && Long.toUnsignedString(manifest).equals(p.getProperty("skipped"))
+                && ModList.gameVersion(modDir.getAbsoluteFile().getParentFile().getParentFile()).equals(p.getProperty("skippedFor")))
+            return Status.CURRENT;
+        String mine = p.getProperty("manifest");
         if (mine != null && manifest != 0) {
             try { return Long.parseUnsignedLong(mine) == manifest ? Status.CURRENT : Status.UPDATE; }
             catch (NumberFormatException ignored) { }

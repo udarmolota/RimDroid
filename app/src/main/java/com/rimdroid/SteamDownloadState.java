@@ -96,11 +96,13 @@ public final class SteamDownloadState
     /** Install the mods of this download into an instance when it is over. Call right after {@link #begin}. */
     public synchronized void setModInstall(ModInstall job) { modInstall = job; }
 
-    /** The finished download's mods to install, once; null when there is nothing to do. */
-    public synchronized ModInstall takeModInstall() {
-        ModInstall job = downloading ? null : modInstall;
-        if (job != null) modInstall = null;
-        return job;
+    /** The finished download's mods go to the installer, whatever screen is open (or none). */
+    private void queueModInstall() {
+        ModInstall job;
+        synchronized (this) { job = modInstall; modInstall = null; }
+        if (job == null || appCtx == null) return;
+        PendingModInstalls.enqueue(appCtx, job);
+        PendingModInstalls.run(0);
     }
 
     public synchronized GpuDriverAdvisor.Result takeDriverResult() {
@@ -155,18 +157,39 @@ public final class SteamDownloadState
         }
     }
 
+    /** How often a running download redraws the screen, at most. */
+    private static final long REFRESH_MS = 250;
+    private final java.util.concurrent.atomic.AtomicBoolean refreshQueued =
+            new java.util.concurrent.atomic.AtomicBoolean();
+
+    /**
+     * Show the log and the percentage soon, once for everything that arrives until then. The game has
+     * thousands of small files and each one reports: laying out the whole log for every report kept
+     * the main thread so busy that taps on Cancel were lost.
+     */
+    private void refreshSoon() {
+        if (!refreshQueued.compareAndSet(false, true)) return;
+        main.postDelayed(() -> {
+            refreshQueued.set(false);   // first, so that a report arriving now queues the next refresh
+            // The end of a download draws the last state itself (deliverPendingFinished).
+            if (view == null || !downloading) return;
+            view.onLog(getLog());
+            if (!indeterminate) view.onPercent(percent, false);
+        }, REFRESH_MS);
+    }
+
     // ---- downloader callbacks (background threads) ----
     @Override
     public void onProgress(String message) {
         appendLine(message);
-        main.post(() -> { if (view != null) view.onLog(getLog()); });
+        refreshSoon();
     }
 
     @Override
     public void onPercent(int p) {
         percent = Math.max(0, Math.min(100, p));
         indeterminate = false;
-        main.post(() -> { if (view != null) view.onPercent(percent, false); });
+        refreshSoon();
     }
 
     @Override
@@ -182,6 +205,7 @@ public final class SteamDownloadState
     @Override
     public void onDone(String message) {
         appendLine((isError(message) ? "✗ " : "✓ ") + message);
+        queueModInstall();   // before a new download can begin and clear it
         downloading = false;
         cancelling = false;
         active = null;

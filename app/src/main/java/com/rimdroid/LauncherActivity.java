@@ -254,6 +254,26 @@ public class LauncherActivity extends AppCompatActivity {
                 || super.onSupportNavigateUp();
     }
 
+    private static LauncherActivity inFront;
+
+    /** The launcher while it is in front, else null. Main thread. */
+    static LauncherActivity inFront() { return inFront; }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        inFront = this;
+        // Downloaded mods that waited for the game to close or for us to come back. A moment later:
+        // a home screen shortcut brings us up only to start the game.
+        PendingModInstalls.run(1500);
+    }
+
+    @Override
+    protected void onPause() {
+        if (inFront == this) inFront = null;
+        super.onPause();
+    }
+
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.launcher_toolbar, menu);
@@ -333,13 +353,17 @@ public class LauncherActivity extends AppCompatActivity {
                 ui.post(() -> toast("Read failed: " + ex.getMessage()));
                 return;
             }
-            ModImporter.Result res = ModImporter.importZip(cacheZip, modsDir, fallback);
+            ModImporter.Result res = ModImporter.importZip(cacheZip, modsDir, fallback, ContentInstaller.lastModified(this, uri));
             //noinspection ResultOfMethodCallIgnored
             cacheZip.delete();
             ui.post(() -> {
                 if (res.ok()) {
                     toast("Imported " + res.imported.size() + " mod(s) into " + instance.getName()
                             + ": " + android.text.TextUtils.join(", ", res.imported));
+                } else if (res.errors.isEmpty() && !res.kept.isEmpty()) {
+                    toast(getString(R.string.mods_kept_old,
+                            com.rimdroid.mods.ModList.gameVersion(new File(instance.getGamePath())),
+                            " " + android.text.TextUtils.join(", ", res.kept)));
                 } else {
                     String msg = res.errors.isEmpty() ? "no mod found in zip" : res.errors.get(0);
                     toast("Import failed: " + msg);
@@ -447,9 +471,10 @@ public class LauncherActivity extends AppCompatActivity {
         return compareVersions(tag.replaceFirst("^[vV]", ""), installedVersion()) > 0;
     }
 
-    /** Compare dotted version strings numerically ("0.2.10" > "0.2.3"). >0 if a is newer than b. */
+    /** Compare dotted version strings numerically ("0.2.10" > "0.2.3"). >0 if a is newer than b. The "v"
+     *  of a re-upload separates like a dot: 0.3.4v2 is newer than 0.3.4. */
     private static int compareVersions(String a, String b) {
-        String[] pa = a.split("[.\\-+ ]"), pb = b.split("[.\\-+ ]");
+        String[] pa = a.split("[.\\-+ vV]"), pb = b.split("[.\\-+ vV]");
         int n = Math.max(pa.length, pb.length);
         for (int i = 0; i < n; i++) {
             int x = i < pa.length ? parseIntSafe(pa[i]) : 0;
@@ -476,6 +501,7 @@ public class LauncherActivity extends AppCompatActivity {
      */
     private void maybeDailyUpdateCheck() {
         refreshUpdateBadge();   // reflect whatever we already know, every start
+        maybeShowUpdateDialog();
         LauncherPreferences lp = LauncherPreferences.getSingleton();
         if (lp == null) return;
         String today = new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US)
@@ -487,13 +513,32 @@ public class LauncherActivity extends AppCompatActivity {
             if (res[0] == null) return;                     // offline/failed — try again tomorrow
             LauncherPreferences p = LauncherPreferences.getSingleton();
             if (p != null) p.setLatestSeenTag(res[0]);
-            ui.post(this::refreshUpdateBadge);
+            ui.post(() -> { refreshUpdateBadge(); maybeShowUpdateDialog(); });
         }, "rd-daily-update-check").start();
+    }
+
+    /**
+     * Once per release: when the daily check has found one newer than the installed version, a window
+     * says so and offers GitHub (as in KenshiDroid). Remembered by the release's tag, so the next window
+     * comes with the next release; the badge stays as it is.
+     */
+    private void maybeShowUpdateDialog() {
+        LauncherPreferences lp = LauncherPreferences.getSingleton();
+        if (lp == null || isFinishing() || isDestroyed() || !updateAvailable()) return;
+        String tag = lp.getLatestSeenTag();
+        if (tag.equals(lp.getUpdateDialogTag())) return;
+        lp.setUpdateDialogTag(tag);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.update_new_title, tag.replaceFirst("^[vV]", "")))
+                .setMessage(getString(R.string.update_new_message, installedVersion()))
+                .setPositiveButton(R.string.update_open_github, (d, w) -> openUrl(getString(R.string.url_github_releases)))
+                .setNegativeButton(R.string.update_later, null)
+                .show();
     }
 
     private void showUpdateDialog(String installed, String latest, String err) {
         String norm = latest != null ? latest.replaceFirst("^[vV]", "") : null;
-        boolean upToDate = norm != null && norm.equals(installed);
+        boolean upToDate = norm != null && compareVersions(norm, installed) <= 0;
         String msg;
         if (latest == null) {
             msg = "Installed: " + installed + "\n\nCouldn't check the latest version"

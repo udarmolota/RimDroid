@@ -196,6 +196,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
     private android.view.SurfaceView surface;
     private int bufferW, bufferH;   // the game's window in game pixels (the surface buffer)
     private boolean autoKeyboardEnabled = true;
+    private boolean physicalKeyboard;   // connected: the phone's keyboard stays closed (its button still opens it)
     private int lastFocusSeq;
     private int lastClickGen;
     private int lastShownFocusSeq;
@@ -490,7 +491,23 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
                 @Override public void onInputDeviceChanged(int id) { refreshGamepadControls(); }
             };
 
+    /** A real keyboard with letters. Mice, touchpads and gamepads may call themselves one (as in Zomdroid). */
+    private static boolean hasPhysicalKeyboard() {
+        for (int id : android.view.InputDevice.getDeviceIds()) {
+            android.view.InputDevice d = android.view.InputDevice.getDevice(id);
+            if (d == null || d.isVirtual() || !d.supportsSource(android.view.InputDevice.SOURCE_KEYBOARD)
+                    || d.getKeyboardType() != android.view.InputDevice.KEYBOARD_TYPE_ALPHABETIC) continue;
+            String name = String.valueOf(d.getName()).toLowerCase(java.util.Locale.ROOT);
+            if (name.contains("mouse") || name.contains("touch") || name.contains("remote")
+                    || name.contains("gamepad") || name.contains("controller")) continue;
+            boolean[] keys = d.hasKeys(android.view.KeyEvent.KEYCODE_A, android.view.KeyEvent.KEYCODE_SPACE);
+            if (keys[0] && keys[1]) return true;
+        }
+        return false;
+    }
+
     private void refreshGamepadControls() {
+        physicalKeyboard = hasPhysicalKeyboard();
         boolean pad = com.rimdroid.input.GamepadHandler.hasConnectedGamepad();
         if (pad == lastPadConnected) return;
         lastPadConnected = pad;
@@ -673,7 +690,7 @@ public class ClrActivity extends com.ludeon.waylith.WaylithActivity {
         int clickGen = (raw >>> TEXT_FOCUS_CLICK_SHIFT) & TEXT_FOCUS_CLICK_MASK;
         boolean lmb = (raw & TEXT_FOCUS_LMB_HELD) != 0;
         boolean multi = (raw & TEXT_FOCUS_MULTILINE) != 0;
-        if (!autoKeyboardEnabled) {
+        if (!autoKeyboardEnabled || physicalKeyboard) {
             lastFocusSeq = seq;
             if (seq != 0) lastClickGen = clickGen;
             return;

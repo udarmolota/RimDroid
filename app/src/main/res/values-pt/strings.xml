@@ -211,7 +211,7 @@
     <string name="download_unstable">Manifesto da branch unstable (beta)</string>
     <string name="download_user_hint">Usuário Steam</string>
     <string name="download_pass_hint">Senha da Steam</string>
-    <string name="download_login_note">Seus dados vão para a Steam (igual ao que o DepotDownloader faz) e NÃO são guardados. Aprove o login no seu app Steam Mobile, ou digite o código do Steam Guard quando for pedido.</string>
+    <string name="download_login_note">O login é confirmado no app Steam Mobile: o Steam Guard precisa estar ativo lá. Sua senha vai direto para a Steam e nunca é guardada aqui.</string>
 
     <string name="nav_gog_login">Entrar na GOG</string>
     <string name="gog_login_note">Entre com seu e-mail e senha da GOG. O login por conta vinculada não se conclui dentro de um app: se você costuma entrar assim, defina primeiro uma senha da GOG em gog.com → Sign in → Password reset.</string>
@@ -262,6 +262,7 @@
     <string name="download_mods_browser_start">Obter link de download (navegador)</string>
     <string name="download_cancel">Cancelar o download</string>
     <string name="download_cancel_confirm">Cancelar o download em andamento?</string>
+    <string name="download_cancel_keep">Continuar baixando</string>
     <string name="zink_zfa_label">Zink ZFA (Vulkan, recomendado)</string>
     <string name="mobileglues_label">MobileGlues (GL sobre GLES — experimental, sem Vulkan)</string>
     <string name="debug_mode">Modo de depuração (registro detalhado)</string>
@@ -333,7 +334,7 @@
     <string name="vk_compat_off">Desligada</string>
     <string name="vk_compat_hint">Ligue se a imagem congela no logotipo ou no menu enquanto o jogo continua rodando. A imagem é a mesma; o Unity monta cada quadro de outro jeito. Vale a partir do próximo início.</string>
     <string name="release_notes_title">Novidades da v%1$s</string>
-    <string name="release_notes_body"><b>– RimDroid 1.0: fora do beta</b>\nRimWorld 1.6 e 1.7 são jogáveis, com mods.\n\n<b>– RimWorld 1.7.5041</b>\nCorrigidos o fundo preto do menu, as imagens que faltavam e os pontos coloridos no mapa. A primeira abertura do 1.7 após esta atualização pode demorar mais que o normal.\n\n<b>– Ordenação de mods mais esperta</b>\nTela de mods → Ordenar: bibliotecas primeiro; dependências e regras de \"carregar depois\" são respeitadas. Segure Ordenar para ordem alfabética.\n\n<b>– Reduzir as imagens grandes dos mods</b>\nUm botão na tela de mods: os mods ocupam menos espaço e a primeira abertura fica mais rápida.\n\n<b>– Steam: entre uma vez, as horas contam</b>\nMarque \"Lembrar login da Steam\" ao baixar o jogo ou sincronizar os saves na nuvem. Menu lateral → Conta Steam → \"Contar tempo de jogo na Steam\": suas horas contam enquanto você joga.\n\n<b>– Combat Extended no 1.7</b>\nTodos os patches carregam.\n\n<i>Antes de atualizar, faça backup dos saves: barra inferior → Importar → Saves → Exportar.</i></string>
+    <string name="release_notes_body"><b>– RimDroid 1.0: fora do beta</b>\nRimWorld 1.6 e 1.7 são jogáveis, com mods.\n\n<b>– RimWorld 1.7.5041</b>\nCorrigidos o fundo preto do menu, as imagens que faltavam e os pontos coloridos no mapa. A primeira abertura do 1.7 após esta atualização pode demorar mais que o normal.\n\n<b>– O teclado abre sozinho (1.7)</b>\nToque em um campo de texto e digite. Dá para desligar em Configurações → \"Abrir o teclado automaticamente\". Obrigado, Wishing-Qi!\n\n<b>– Ordenação de mods mais esperta</b>\nTela de mods → Ordenar: bibliotecas primeiro; dependências e regras de \"carregar depois\" são respeitadas. Segure Ordenar para ordem alfabética. Obrigado, MushussuBabylon!\n\n<b>– Reduzir as imagens grandes dos mods</b>\nUm botão na tela de mods: os mods ocupam menos espaço e a primeira abertura fica mais rápida.\n\n<b>– Steam: entre uma vez, as horas contam</b>\nMarque \"Lembrar login da Steam\" ao baixar o jogo ou sincronizar os saves na nuvem. Menu lateral → Conta Steam → \"Contar tempo de jogo na Steam\": suas horas contam enquanto você joga.\n\n<b>– Combat Extended no 1.7</b>\nTodos os patches carregam.\n\n<i>Antes de atualizar, faça backup dos saves: barra inferior → Importar → Saves → Exportar.</i></string>
     <string name="nav_mods">Mods</string>
     <string name="mods_active">Ativos (%1$d) — na ordem de carregamento</string>
     <string name="mods_inactive">Inativos (%1$d)</string>
@@ -554,4 +555,19 @@
     <string name="mods_shrink_confirm">Imagens de %2$d pixels ou mais: %1$d, %3$s no total. A largura e a altura cairão pelo menos pela metade: ocupam menos espaço e o primeiro início fica mais rápido, mas de perto ficam menos nítidas. Os arquivos dos mods são alterados; os originais só voltam baixando o mod de novo.</string>
     <string name="mods_shrink_go">Reduzir</string>
     <string name="mods_shrink_done">Imagens reduzidas: %1$d de %2$d. Liberado: %3$s</string>
+    <string name="auto_keyboard_label">Abrir o teclado automaticamente</string>
+    <string name="auto_keyboard_hint">O teclado do celular abre sozinho ao tocar em um campo de texto no RimWorld 1.7.</string>
+    <string name="update_new_title">Saiu o RimDroid %1$s</string>
+    <string name="update_new_message">Você tem a %1$s. A nova versão está no GitHub.</string>
+    <string name="update_open_github">Abrir GitHub</string>
+    <string name="update_later">Depois</string>
+    <string name="not_original_warning">Esta não é a versão original do RimDroid.</string>
+    <string name="not_original_link">A original está aqui: %1$s</string>
+    <string name="mods_update_current_count">Atualizados: %1$d</string>
+    <string name="mods_update_not_checked">Não verificados: %1$d. Estes mods não têm ID da Oficina.</string>
+    <string name="mods_update_no_answer">A Steam não respondeu sobre: %1$d.</string>
+    <string name="mods_update_after_game">Os mods serão instalados quando o jogo for fechado.</string>
+    <string name="mods_install_busy">Os mods estão sendo instalados. Inicie o jogo quando terminar.</string>
+    <string name="mods_kept_old">Não atualizados: a versão nova não é para o RimWorld %1$s. A versão que funciona foi mantida:%2$s</string>
+    <string name="mods_other_version">Não é para o RimWorld %1$s, o jogo pode não iniciar com este mod:%2$s</string>
 </resources>

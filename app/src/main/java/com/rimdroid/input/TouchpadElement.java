@@ -8,7 +8,7 @@ import android.view.MotionEvent;
 /**
  * A touchpad, as on a laptop (from Zomdroid / DwarfDroid, 2026-12-01): a finger dragged across the
  * rectangle moves the shared cursor by its own movement (times the sensitivity), and a tap that
- * did not move clicks the left button at the cursor. Bigger than the mouse-stick, and the cursor
+ * did not move clicks the left button at the cursor (unless turned off). Bigger than the mouse-stick, and the cursor
  * does not move by itself while the finger rests. No label on it: a plain pad, as on a laptop.
  */
 public class TouchpadElement extends ControlElement {
@@ -18,7 +18,7 @@ public class TouchpadElement extends ControlElement {
     private static final float MIN_SENS = 0.25f, MAX_SENS = 8.0f;
 
     private float sensitivity;
-    private boolean noOutline, fullScreen;
+    private boolean noOutline, fullScreen, tapDisabled;
     private int pointerId = -1;
     private float lastX, lastY, downX, downY;
     private boolean moved;
@@ -32,6 +32,7 @@ public class TouchpadElement extends ControlElement {
         sensitivity = clamp(d.sensitivity, MIN_SENS, MAX_SENS);
         noOutline = d.noOutline;
         fullScreen = d.fullScreen;
+        tapDisabled = d.tapDisabled;
         fill.setStyle(Paint.Style.FILL);
         stroke.setStyle(Paint.Style.STROKE);
     }
@@ -85,7 +86,7 @@ public class TouchpadElement extends ControlElement {
             case MotionEvent.ACTION_CANCEL: {
                 boolean cancel = action == MotionEvent.ACTION_CANCEL;
                 if (cancel || pid == pointerId) {
-                    if (!cancel && !moved) view.tapCursor(Binding.MOUSE_LEFT);
+                    if (!cancel && !moved && !tapDisabled) view.tapCursor(Binding.MOUSE_LEFT);
                     pointerId = -1;
                     view.invalidate();
                     return !cancel;
@@ -116,6 +117,7 @@ public class TouchpadElement extends ControlElement {
         d.sensitivity = sensitivity;
         d.noOutline = noOutline;
         d.fullScreen = fullScreen;
+        d.tapDisabled = tapDisabled;
         d.bindings = new String[0];
         return baseDescribe(d);
     }
@@ -126,6 +128,8 @@ public class TouchpadElement extends ControlElement {
     public void setNoOutline(boolean v) { noOutline = v; view.invalidate(); }
     public boolean isFullScreen() { return fullScreen; }
     public void setFullScreen(boolean v) { fullScreen = v; }
+    public boolean isTapDisabled() { return tapDisabled; }
+    public void setTapDisabled(boolean v) { tapDisabled = v; }
 
     public float getSensitivity() { return sensitivity; }
     public void setSensitivity(float s) { sensitivity = clamp(s, MIN_SENS, MAX_SENS); }

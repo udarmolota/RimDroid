@@ -190,7 +190,7 @@
     <string name="nav_download_game">Downloads da Steam</string>
     <string name="nav_install_content">Instalar mod / DLC (ZIP)</string>
     <string name="nav_custom_driver">Driver Vulkan personalizado</string>
-    <string name="install_content_note">Escolha um .zip (mod ou DLC) do seu celular, selecione a instância e o tipo, e toque em Instalar.</string>
+    <string name="install_content_note">Escolha um .zip (mod ou DLC) do seu celular, selecione a instância e o tipo, e toque em Instalar. Baixou um DLC do gog.com como arquivo .sh? Primeiro compacte-o em um .zip.</string>
     <string name="install_content_multi">Vários mods de uma vez: coloque as pastas deles em um único .zip e instale como MODS. Ainda não foi testado com pacotes grandes de mods pesados: um .zip muito grande pode esbarrar na memória do celular ou em outros limites; se falhar, divida em alguns .zip menores.</string>
     <string name="install_content_instance">Instalar na instância</string>
     <string name="install_content_mod">MODS</string>

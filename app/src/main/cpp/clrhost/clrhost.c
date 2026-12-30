@@ -4,13 +4,21 @@
 // stderr and the runtime's own error writer) to logcat and a file, so the first native library the
 // game cannot find is visible. Runs in its own process (ClrActivity, ":clr"): a CoreCLR is
 // initialised once per process and box64's linker hooks must never be around it.
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE   // cpu_set_t, sched_setaffinity
+#endif
 #include <jni.h>
 #include <android/log.h>
 #include <dlfcn.h>
+#include <elf.h>
+#include <errno.h>
+#include <link.h>
 #include <pthread.h>
+#include <sched.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
 #include <unistd.h>
 
 #define TAG "RimDroid/clr"
@@ -84,6 +92,56 @@ static char** to_cstrings(JNIEnv* env, jobjectArray arr, int* count) {
     return out;
 }
 
+// Every thread .NET starts first sets its CPU affinity to the mask it has just read. Some vendor
+// kernels refuse that call, and .NET 10 then gives up: coreclr_initialize -> 0x8007054F with nothing
+// else logged. .NET 11 ignores the refusal (dotnet/runtime PR 125361). Here libcoreclr.so's import of
+// sched_setaffinity is pointed at this function, which does the same: the thread keeps its mask.
+static int rd_sched_setaffinity(pid_t pid, size_t size, const cpu_set_t* set) {
+    if (sched_setaffinity(pid, size, set) == 0) return 0;
+    static int logged;
+    int err = errno;
+    if (!__atomic_exchange_n(&logged, 1, __ATOMIC_RELAXED)) {
+        char msg[128];
+        snprintf(msg, sizeof(msg), "sched_setaffinity refused (errno %d, %s), ignored", err, strerror(err));
+        log_line(ANDROID_LOG_WARN, msg);
+    }
+    return 0;
+}
+
+// dl_iterate_phdr callback: returns 1 when libcoreclr.so was found and its import replaced.
+static int patch_affinity(struct dl_phdr_info* info, size_t size, void* data) {
+    (void)size; (void)data;
+    const char* name = info->dlpi_name ? strrchr(info->dlpi_name, '/') : NULL;
+    if (!name || strcmp(name, "/libcoreclr.so") != 0) return 0;
+    const ElfW(Dyn)* dyn = NULL;
+    for (int i = 0; i < info->dlpi_phnum; i++)
+        if (info->dlpi_phdr[i].p_type == PT_DYNAMIC)
+            dyn = (const ElfW(Dyn)*)(info->dlpi_addr + info->dlpi_phdr[i].p_vaddr);
+    if (!dyn) return 0;
+    const ElfW(Sym)* sym = NULL;
+    const char* str = NULL;
+    const ElfW(Rela)* rel = NULL;
+    size_t count = 0;
+    for (; dyn->d_tag != DT_NULL; dyn++) {
+        if (dyn->d_tag == DT_SYMTAB) sym = (const ElfW(Sym)*)(info->dlpi_addr + dyn->d_un.d_ptr);
+        else if (dyn->d_tag == DT_STRTAB) str = (const char*)(info->dlpi_addr + dyn->d_un.d_ptr);
+        else if (dyn->d_tag == DT_JMPREL) rel = (const ElfW(Rela)*)(info->dlpi_addr + dyn->d_un.d_ptr);
+        else if (dyn->d_tag == DT_PLTRELSZ) count = dyn->d_un.d_val / sizeof(ElfW(Rela));
+    }
+    if (!sym || !str || !rel) return 0;
+    for (size_t i = 0; i < count; i++) {
+        if (strcmp(str + sym[ELF64_R_SYM(rel[i].r_info)].st_name, "sched_setaffinity") != 0) continue;
+        uintptr_t slot = info->dlpi_addr + rel[i].r_offset;
+        uintptr_t page = (uintptr_t)sysconf(_SC_PAGESIZE);
+        // The table is read-only once the library is loaded. The page stays writable afterwards:
+        // with 16 KB pages it may also hold ordinary data.
+        if (mprotect((void*)(slot & ~(page - 1)), page, PROT_READ | PROT_WRITE) != 0) return 0;
+        *(void**)slot = (void*)rd_sched_setaffinity;
+        return 1;
+    }
+    return 0;
+}
+
 static void exit_now(void) { _exit(0); }
 
 // RimWorld 1.7.5013+ opens its window through Waylith's own Android backend, which must be set up
@@ -143,6 +201,8 @@ Java_com_rimdroid_ClrActivity_runClr(JNIEnv* env, jclass clazz, jstring jCoreclr
         goto out;
     }
     if (set_writer) set_writer(error_writer);
+    if (!dl_iterate_phdr(patch_affinity, NULL))
+        log_line(ANDROID_LOG_WARN, "sched_setaffinity in libcoreclr.so not replaced");
 
     void* host = NULL;
     unsigned int domain = 0;

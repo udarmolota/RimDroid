@@ -44,6 +44,9 @@ import java.util.List;
 public final class ContentInstaller {
     private static final String TAG = "RimDroid/Content";
 
+    /** Numbers the cached copies, so that two installs at once never write to the same file. */
+    private static final java.util.concurrent.atomic.AtomicInteger COPIES = new java.util.concurrent.atomic.AtomicInteger();
+
     private ContentInstaller() {}
 
     /** After the user has picked a zip (SAF), choose target instance + Mod/DLC, then install. */
@@ -153,11 +156,10 @@ public final class ContentInstaller {
             final List<String> allErrors = new ArrayList<>();
             final List<String> kept = new ArrayList<>(), otherVersion = new ArrayList<>();
 
-            int index = 0;
             for (Uri zipUri : zipUris) {
                 String fileName = displayName(act, zipUri);
                 String fallback = stripExt(fileName);
-                File cache = new File(act.getCacheDir(), "import_content_" + (index++) + ".zip");
+                File cache = new File(act.getCacheDir(), "import_content_" + COPIES.getAndIncrement() + ".zip");
                 try (InputStream in = act.getContentResolver().openInputStream(zipUri);
                      FileOutputStream out = new FileOutputStream(cache)) {
                     if (in == null) throw new java.io.IOException("Unable to open input stream");

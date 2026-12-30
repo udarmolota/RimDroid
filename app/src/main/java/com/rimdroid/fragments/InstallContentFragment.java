@@ -50,6 +50,11 @@ public class InstallContentFragment extends Fragment {
     private final List<Uri> selectedZips = new ArrayList<>();
     /** True while the spinner carries the "choose an instance" prompt at index 0. */
     private boolean hasInstancePrompt;
+    /** True while an install started here runs; it outlives the screen. Main thread only. */
+    private static boolean installing;
+    /** Brings the shown screen's Install button up to date, or null when no such screen is shown. */
+    private static Runnable refreshInstall;
+    private final Runnable refreshThis = this::refreshInstallButton;
 
     private final ActivityResultLauncher<String[]> picker =
             registerForActivityResult(new ActivityResultContracts.OpenMultipleDocuments(), uris -> {
@@ -95,7 +100,6 @@ public class InstallContentFragment extends Fragment {
         List<String> names = new ArrayList<>();
         if (instances.isEmpty()) {
             names.add(getString(R.string.no_instances));
-            btnGo.setEnabled(false);
         } else {
             // With more than one instance, index 0 is a deliberate "choose an instance" placeholder
             // rather than a real instance: preselecting one makes it far too easy to install content
@@ -115,8 +119,10 @@ public class InstallContentFragment extends Fragment {
         // Mod/DLC .zip, or a zip wrapping a GOG DLC .sh installer (ContentInstaller sniffs and routes it).
         btnPick.setOnClickListener(x -> picker.launch(com.rimdroid.C.mime.GAME_ARCHIVE));
 
+        refreshInstall = refreshThis;
+        refreshInstallButton();
         btnGo.setOnClickListener(x -> {
-            if (instances.isEmpty()) return;
+            if (instances.isEmpty() || installing) return;
             if (selectedZips.isEmpty()) {
                 Toast.makeText(requireContext(), R.string.install_content_no_file, Toast.LENGTH_SHORT).show();
                 return;
@@ -130,8 +136,31 @@ public class InstallContentFragment extends Fragment {
             }
             GameInstance inst = instances.get(idx);
             boolean intoData = tabsType.getSelectedTabPosition() == TAB_DLC;
-            ContentInstaller.install(requireActivity(), selectedZips, inst, intoData);
+            // A second tap used to start a second install of the same files into the same folders.
+            installing = true;
+            refreshInstallButton();
+            ContentInstaller.install(requireActivity(), new ArrayList<>(selectedZips), inst, intoData,
+                    new ContentInstaller.Extras() {
+                        @Override public void beforeReport() {
+                            installing = false;
+                            if (refreshInstall != null) refreshInstall.run();
+                        }
+                    });
         });
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (refreshInstall == refreshThis) refreshInstall = null;
+        super.onDestroyView();
+    }
+
+    private void refreshInstallButton() {
+        View v = getView();
+        if (v == null) return;
+        Button go = v.findViewById(R.id.btn_install_go);
+        go.setEnabled(!installing && !instances.isEmpty());
+        go.setText(installing ? R.string.installing : R.string.install_content_go);
     }
 
     private void updateFileText() {

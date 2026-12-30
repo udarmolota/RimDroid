@@ -189,7 +189,7 @@
     <string name="nav_download_game">Steam 下载</string>
     <string name="nav_install_content">安装模组 / DLC（.zip）</string>
     <string name="nav_custom_driver">自定义 Vulkan 驱动</string>
-    <string name="install_content_note">从设备中选取一个 .zip 文件（模组或 DLC），选择实例和类型，然后点击“安装”。</string>
+    <string name="install_content_note">从设备中选取一个 .zip 文件（模组或 DLC），选择实例和类型，然后点击“安装”。从 gog.com 下载的 DLC 是 .sh 文件时，请先将其打包成 .zip。</string>
     <string name="install_content_multi">批量安装模组：将多个模组文件夹打包成一个 .zip，并以模组类型安装。暂未测试大型模组包，压缩包过大可能触发设备内存等限制；如安装失败，请拆分为多个小压缩包后重试。</string>
     <string name="install_content_instance">安装到实例</string>
     <string name="install_content_mod">模组</string>

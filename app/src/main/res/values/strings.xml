@@ -212,7 +212,7 @@
     <string name="nav_download_game">Steam Downloads</string>
     <string name="nav_install_content">Install mod / DLC (ZIP)</string>
     <string name="nav_custom_driver">Custom Vulkan driver</string>
-    <string name="install_content_note">Pick a .zip (mod or DLC) from your phone, choose the instance and type, then Install.</string>
+    <string name="install_content_note">Pick a .zip (mod or DLC) from your phone, choose the instance and type, then Install. Downloaded a DLC from gog.com as an .sh file? Pack it into a .zip first.</string>
     <string name="install_content_multi">Multiple mods at once: pack their folders into one .zip and install as MODS. Large packs are untested and may hit device limits — split into smaller zips if it fails.</string>
     <string name="install_content_instance">Install into instance</string>
     <string name="install_content_mod">MODS</string>

@@ -192,7 +192,7 @@
     <string name="nav_download_game">Загрузки из Steam</string>
     <string name="nav_install_content">Установить мод / DLC (ZIP)</string>
     <string name="nav_custom_driver">Свой Vulkan-драйвер</string>
-    <string name="install_content_note">Выберите .zip (мод или DLC) на телефоне, укажите инстанс и тип, затем «Установить».</string>
+    <string name="install_content_note">Выберите .zip (мод или DLC) на телефоне, укажите инстанс и тип, затем «Установить». Скачали DLC с gog.com файлом .sh? Сначала упакуйте его в .zip.</string>
     <string name="install_content_multi">Несколько модов сразу: сложите их папки в один .zip и установите как МОДЫ. Пока не проверялось на больших сборках из тяжёлых модов: очень большой архив может упереться в память телефона или другие ограничения — если не получится, разбейте его на несколько архивов поменьше.</string>
     <string name="install_content_instance">Установить в инстанс</string>
     <string name="install_content_mod">МОДЫ</string>
